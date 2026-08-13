@@ -20,7 +20,15 @@ fn main() {
             // lives under Program Files, which is not writable.
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
-            let conn = db::open(&db::db_file(&dir))?;
+            let path = db::db_file(&dir);
+            let conn = db::open(&path)?;
+
+            // One dated copy per day, before this session can change anything.
+            // Never fatal — an unopenable app is worse than a missing backup.
+            if let Err(e) = db::backup_daily(&conn, &path) {
+                eprintln!("startup backup failed: {e}");
+            }
+
             app.manage(Db(Mutex::new(conn)));
             Ok(())
         })

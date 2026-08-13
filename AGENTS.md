@@ -76,28 +76,30 @@ running the app against an existing database, not a fresh one.
 
 ---
 
-## The async migration (current work)
+## Mutations are async — three rules that follow
 
-`app.js` still calls `Store` mutations synchronously. They now return promises.
+The migration is done. Every mutation goes through `attempt()`, which is now
+`async`. What it left behind is worth stating, because all three failures are
+silent and all three shipped once already:
 
-The good news: nearly every call site goes through `attempt()` at `app.js:72`.
-Converting that helper and its callers covers most of the surface:
+**1. `await` every call site.** `if (!await attempt(...)) return;` inside an
+`async` handler. A missing `await` does not throw — the rejected promise is
+truthy, the caller proceeds as though the write succeeded, and the user is told
+nothing. That is how records get discarded without a single error appearing.
 
-```js
-async function attempt(fn) {
-  try { await fn(); return true; }
-  catch (err) { alert(err.message); return false; }
-}
-```
+**2. A mutation resolves to the workspace, not to the record.** The database
+mints ids, so there is no record to hand back. Code that needs the new row reads
+it out of `Store` afterwards — `Store.clients().find(...)` by the name it just
+sent, `Store.clientLedgerOf(projectId)` for a ledger. Anything doing
+`created.id` on a mutation result is reading a property off a snapshot.
 
-Each caller then becomes `if (!await attempt(...)) return;` inside an `async`
-handler. The stragglers are the direct calls — `delEntry` and the `importJson`
-path, which still calls `Store.load` instead of `Persistence.import`, so a
-loaded file is never written to the database.
-
-**A missing `await` does not throw.** It renders before the write lands and the
-record appears one repaint late. If you see a saved row flicker in behind, that
-is the cause. Check for it before assuming anything more interesting.
+**3. Numbers must be coerced before they cross.** `Object.fromEntries(new
+FormData(...))` yields strings; the Rust structs declare `f64` and serde will
+not coerce, so `"85000"` rejects the whole invoke before the command runs.
+`#[serde(default)]` does not save you — it covers a missing field, not a
+wrongly typed one. The conversion belongs in `persistence.js`'s argument
+mappers, which own the wire format; not in `app.js`, where arithmetic does not
+belong at all.
 
 ---
 

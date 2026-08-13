@@ -41,6 +41,9 @@ const money2 = v => new Intl.NumberFormat('en-IE',
 const pct = v => (Number(v) || 0).toFixed(1) + '%';
 const esc = s => String(s ?? '').replace(/[&<>"']/g,
   m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+/* Matches store.js's own name comparison, for finding a record the database
+   just minted an id for. */
+const norm = s => String(s ?? '').trim().toLowerCase();
 const dmy = s => {
   const p = String(s || '').split('-');
   return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : (s || '—');
@@ -67,10 +70,15 @@ function refreshLookups() {
     Store.taxOfficePool().map(v => `<option value="${esc(v)}">`).join('');
 }
 
-/* Mutations report failure by throwing; this puts the message in front of
-   the user without every call site repeating the same try/catch. */
-function attempt(fn) {
-  try { fn(); return true; }
+/* Mutations report failure by rejecting; this puts the message in front of
+   the user without every call site repeating the same try/catch.
+
+   The `await` is not decoration. Without it a rejected write resolves to a
+   truthy promise, the caller carries on as though it succeeded, and the user
+   is told nothing — which is precisely how silently-discarded records get
+   shipped. Every call site must `await attempt(...)`. */
+async function attempt(fn) {
+  try { await fn(); return true; }
   catch (err) { alert(err.message); return false; }
 }
 
@@ -204,7 +212,9 @@ function viewCommitments(){
         <td class="r">${money2(q.paid)}</td>
         <td class="r ${q.outstanding>0?'v-warn':''}">${money2(q.outstanding)}</td>
         <td class="r ${q.overrun?'v-neg':''}">${money2(q.remaining)}</td>
-        <td class="r">${q.ledger?`<button class="btn btn-sm" onclick="openPartnerLedger('${q.ledger.id}')">Ledger →</button>`:'<span class="t-sub">—</span>'}</td>
+        <td class="r nowrap">${q.ledger?`<button class="btn btn-sm" onclick="openPartnerLedger('${q.ledger.id}')">Ledger →</button>`:'<span class="t-sub">—</span>'}
+          <button class="btn btn-sm" onclick="commitmentForm('${x.id}')">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="delCommitment('${x.id}')">Delete</button></td>
       </tr>`;
     }).join('') || `<tr><td colspan="9" class="empty">No partners assigned to this ${t.j} yet.</td></tr>`;
 
@@ -380,7 +390,9 @@ const entryTable = (entries, kind, ledgerId, extraCol) => `<div class="scroll"><
     <td class="r">${e.invoiceCredit?money2(e.invoiceCredit):'<span style="color:var(--muted)">—</span>'}</td>
     <td class="r">${e.cashDebit?money2(e.cashDebit):'<span style="color:var(--muted)">—</span>'}</td>
     <td class="r">${e.cashCredit?money2(e.cashCredit):'<span style="color:var(--muted)">—</span>'}</td>
-    ${ledgerId?`<td class="r"><button class="btn btn-sm" onclick="delEntry('${kind}','${ledgerId}','${e.id}')">Delete</button></td>`:''}
+    ${ledgerId?`<td class="r nowrap">
+      <button class="btn btn-sm" onclick="entryForm('${kind}','${ledgerId}','${e.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delEntry('${kind}','${ledgerId}','${e.id}')">Delete</button></td>`:''}
   </tr>`).join('') || `<tr><td colspan="${(extraCol?1:0)+(ledgerId?1:0)+7}" class="empty">No entries recorded.</td></tr>`}</tbody>
 </table></div>`;
 
@@ -597,7 +609,8 @@ function showProject(id){
     <div class="actions">
       <button class="btn" onclick="openProject('${p.id}')">Open commitments →</button>
     </div>`,
-    `<button class="btn btn-sm btn-primary" onclick="projectForm('${p.id}')">Edit</button>`);
+    `<button class="btn btn-sm btn-danger" onclick="delProject('${p.id}')">Delete</button>
+     <button class="btn btn-sm btn-primary" onclick="projectForm('${p.id}')">Edit</button>`);
 }
 
 function showClient(id){
@@ -629,7 +642,8 @@ function showClient(id){
     <div class="actions">
       <button class="btn" onclick="showClientProjects('${c.id}')">Open ${esc(t.Js)} →</button>
     </div>`,
-    `<button class="btn btn-sm btn-primary" onclick="clientForm('${c.id}')">Edit</button>`);
+    `<button class="btn btn-sm btn-danger" onclick="delClient('${c.id}')">Delete</button>
+     <button class="btn btn-sm btn-primary" onclick="clientForm('${c.id}')">Edit</button>`);
 }
 
 function showPartner(id){
@@ -662,7 +676,8 @@ function showPartner(id){
     <div class="actions">
       <button class="btn" onclick="openPartner('${p.id}')">Open commitments →</button>
     </div>`,
-    `<button class="btn btn-sm btn-primary" onclick="partnerForm('${p.id}')">Edit</button>`);
+    `<button class="btn btn-sm btn-danger" onclick="delPartner('${p.id}')">Delete</button>
+     <button class="btn btn-sm btn-primary" onclick="partnerForm('${p.id}')">Edit</button>`);
 }
 
 /* ───────────────────────── forms (create + edit) ───────────────────────── */
@@ -692,10 +707,10 @@ function clientForm(id){
         <button type="button" class="btn" onclick="${c?`showClient('${c.id}')`:'closeModal()'}">Cancel</button>
         <button class="btn btn-primary">${c?'Save changes':'Save client'}</button></div>
     </form>`);
-  document.getElementById('f').onsubmit = e => {
+  document.getElementById('f').onsubmit = async e => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
-    if(!attempt(()=> c ? Store.updateClient(c.id,v) : Store.createClient(v))) return;
+    if(!await attempt(()=> c ? Store.updateClient(c.id,v) : Store.createClient(v))) return;
     render(); c ? showClient(c.id) : closeModal();
   };
 }
@@ -719,10 +734,10 @@ function partnerForm(id){
         <button type="button" class="btn" onclick="${p?`showPartner('${p.id}')`:'closeModal()'}">Cancel</button>
         <button class="btn btn-primary">${p?'Save changes':'Save partner'}</button></div>
     </form>`);
-  document.getElementById('f').onsubmit = e => {
+  document.getElementById('f').onsubmit = async e => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
-    if(!attempt(()=> p ? Store.updatePartner(p.id,v) : Store.createPartner(v))) return;
+    if(!await attempt(()=> p ? Store.updatePartner(p.id,v) : Store.createPartner(v))) return;
     render(); p ? showPartner(p.id) : closeModal();
   };
 }
@@ -783,27 +798,31 @@ function projectForm(id){
 
   toggleInlineClient(); syncPeriod(); syncRevenue();
 
-  document.getElementById('f').onsubmit = e => {
+  document.getElementById('f').onsubmit = async e => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
 
     /* Creating the client in place: it must succeed before the project is
-       written, so a rejected client never leaves a half-saved project. */
+       written, so a rejected client never leaves a half-saved project.
+
+       A mutation resolves to the refreshed workspace, not to the record it
+       wrote — the database mints the id, so the new client is found by the
+       name we just sent rather than from a return value. */
     let employerId = v.employerId;
     if(employerId === '__new'){
-      let created = null;
-      if(!attempt(()=>{ created = Store.createClient({
+      if(!await attempt(()=>Store.createClient({
         name: v.nc_name, address: v.nc_address, phone: v.nc_phone,
-        email: v.nc_email, afm: v.nc_afm, doy: v.nc_doy }); })) return;
+        email: v.nc_email, afm: v.nc_afm, doy: v.nc_doy }))) return;
+      const created = Store.clients().find(c=>norm(c.name)===norm(v.nc_name));
+      if(!created) return alert('The client was saved but could not be read back. Try again.');
       employerId = created.id;
     }
     const data = {title:v.title, employerId, location:v.location,
       periodStart:v.periodStart, periodEnd:v.periodEnd,
       agreedInvoice:v.agreedInvoice, agreedCash:v.agreedCash};
 
-    let saved = p;
-    if(!attempt(()=>{ saved = p ? Store.updateProject(p.id,data) : Store.createProject(data); })) return;
-    render(); p ? showProject(saved.id) : closeModal();
+    if(!await attempt(()=> p ? Store.updateProject(p.id,data) : Store.createProject(data))) return;
+    render(); p ? showProject(p.id) : closeModal();
   };
 }
 
@@ -899,60 +918,116 @@ function syncRevenue(){
                         + Number(document.getElementById('aCash')?.value||0));
 }
 
-function commitmentForm(){
+/* Editing never moves a commitment to another project: money is already
+   recorded against the one it has. Partner, terms and value are editable;
+   where it hangs is not. */
+function commitmentForm(id){
   const t = Store.terms();
-  const p = Store.project(app.openProjectId); if(!p) return;
+  const c = id ? Store.commitment(id) : null;
+  const p = Store.project(c ? c.projectId : app.openProjectId); if(!p) return;
   if(!Store.partners().length) return alert('Add a partner first.');
   const existing = Store.commitmentsOf(p.id).length;
-  modal('Assign partner', `Create a commitment on ${p.title}. A partner may hold several on the same ${t.j}.`, `
+  modal(c ? `Edit ${c.code}` : 'Assign partner',
+    c ? `Commitment on ${p.title}. The ${t.j} it belongs to cannot be changed.`
+      : `Create a commitment on ${p.title}. A partner may hold several on the same ${t.j}.`, `
     <form id="f" class="fgrid">
       <div class="field wide"><span class="lbl">Partner</span><select name="partnerId">
-        ${Store.partners().map(x=>`<option value="${x.id}">${esc(x.name)} — ${esc(x.category)}</option>`).join('')}</select></div>
-      <div class="field"><span class="lbl">Type</span><select name="type">${opts(['Subcontract','Purchase Order','Other'])}</select>
+        ${Store.partners().map(x=>`<option value="${x.id}"${c?.partnerId===x.id?' selected':''}>${esc(x.name)} — ${esc(x.category)}</option>`).join('')}</select></div>
+      <div class="field"><span class="lbl">Type</span><select name="type">${opts(['Subcontract','Purchase Order','Other'], c?.type)}</select>
         <span class="hint">Subcontract for work, purchase order for materials.</span></div>
       <div class="field"><span class="lbl">Agreed value</span>
-        <input type="number" step="0.01" min="0" name="agreedAmount" value="0" required></div>
+        <input type="number" step="0.01" min="0" name="agreedAmount" value="${c?Number(c.agreedAmount||0):0}" required></div>
       <div class="field wide"><span class="lbl">Scope</span>
-        <input name="scope" placeholder="e.g. Ready-mix concrete, blocks A–C"></div>
-      <div class="field"><span class="lbl">Start date</span><input type="date" name="startDate"></div>
-      <div class="note">${existing
+        <input name="scope" value="${esc(c?.scope||'')}" placeholder="e.g. Ready-mix concrete, blocks A–C"></div>
+      <div class="field"><span class="lbl">Start date</span>
+        <input type="date" name="startDate" value="${esc(c?.startDate||'')}"></div>
+      <div class="note">${c
+        ? 'Changing the agreed value re-derives what remains on this commitment, and the margin on the ' + t.j + '.'
+        : existing
         ? `This ${t.j} already has ${existing} commitment${existing===1?'':'s'}. A new one is always created — existing commitments are never merged.`
         : `This will be the first commitment on this ${t.j}. Its partner ledger is created at the same time.`}</div>
       <div class="actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button>
-        <button class="btn btn-primary">Create commitment</button></div>
+        <button class="btn btn-primary">${c?'Save changes':'Create commitment'}</button></div>
     </form>`);
-  document.getElementById('f').onsubmit = e => {
+  document.getElementById('f').onsubmit = async e => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
-    if(!attempt(()=>Store.createCommitment({ ...v, projectId:p.id }))) return;
+    if(!await attempt(()=> c ? Store.updateCommitment(c.id, v)
+                             : Store.createCommitment({ ...v, projectId:p.id }))) return;
     closeModal(); render();
   };
 }
 
-function entryForm(kind, ledgerId){
+function entryForm(kind, ledgerId, entryId){
   const client = kind==='client';
-  modal(client?'New client ledger entry':'New partner ledger entry',
+  const ledger = client ? Store.clientLedger(ledgerId) : Store.partnerLedger(ledgerId);
+  const e0 = entryId && ledger ? ledger.entries.find(x=>x.id===entryId) : null;
+  const amt = k => e0 ? Number(e0[k]||0) : 0;
+  modal(e0 ? 'Edit entry' : client ? 'New client ledger entry' : 'New partner ledger entry',
     client ? 'Debit what you invoice the client; credit what they pay you.'
            : 'Credit what the partner bills you; debit what you pay them.', `
     <form id="f" class="fgrid">
-      <div class="field"><span class="lbl">Date</span><input type="date" name="date" required></div>
-      <div class="field"><span class="lbl">Description</span><input name="reason" required></div>
-      <div class="field"><span class="lbl">Invoice debit</span><input type="number" step="0.01" name="invoiceDebit" value="0"></div>
-      <div class="field"><span class="lbl">Invoice credit</span><input type="number" step="0.01" name="invoiceCredit" value="0"></div>
-      <div class="field"><span class="lbl">Cash debit</span><input type="number" step="0.01" name="cashDebit" value="0"></div>
-      <div class="field"><span class="lbl">Cash credit</span><input type="number" step="0.01" name="cashCredit" value="0"></div>
+      <div class="field"><span class="lbl">Date</span>
+        <input type="date" name="date" value="${esc(e0?.date||'')}" required></div>
+      <div class="field"><span class="lbl">Description</span>
+        <input name="reason" value="${esc(e0?.reason||'')}" required></div>
+      <div class="field"><span class="lbl">Invoice debit</span><input type="number" step="0.01" name="invoiceDebit" value="${amt('invoiceDebit')}"></div>
+      <div class="field"><span class="lbl">Invoice credit</span><input type="number" step="0.01" name="invoiceCredit" value="${amt('invoiceCredit')}"></div>
+      <div class="field"><span class="lbl">Cash debit</span><input type="number" step="0.01" name="cashDebit" value="${amt('cashDebit')}"></div>
+      <div class="field"><span class="lbl">Cash credit</span><input type="number" step="0.01" name="cashCredit" value="${amt('cashCredit')}"></div>
+      ${e0?'<div class="note">Every balance this entry feeds is recalculated from the new figures.</div>':''}
       <div class="actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button>
-        <button class="btn btn-primary">Record entry</button></div>
+        <button class="btn btn-primary">${e0?'Save changes':'Record entry'}</button></div>
     </form>`);
-  document.getElementById('f').onsubmit = e => {
+  document.getElementById('f').onsubmit = async e => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
-    if(!attempt(()=>Store.addEntry(kind, ledgerId, v))) return;
+    if(!await attempt(()=> e0 ? Store.updateEntry(kind, ledgerId, e0.id, v)
+                              : Store.addEntry(kind, ledgerId, v))) return;
     closeModal(); render();
   };
 }
-function delEntry(kind, ledgerId, entryId){
-  Store.removeEntry(kind, ledgerId, entryId);
+/* ── deletes ──────────────────────────────────────────────────────────
+   Each one states what else goes with it before it asks. The cascades are
+   the schema's, not a convenience here: deleting a project really does take
+   its commitments, both kinds of ledger and every entry underneath them. */
+
+async function delClient(id){
+  const c = Store.client(id); if(!c) return;
+  if(!confirm(`Delete ${c.name}? This cannot be undone.`)) return;
+  if(!await attempt(()=>Store.deleteClient(id))) return;
+  closeModal(); clearSelection(); go('clients');
+}
+async function delPartner(id){
+  const p = Store.partner(id); if(!p) return;
+  if(!confirm(`Delete ${p.name}? This cannot be undone.`)) return;
+  if(!await attempt(()=>Store.deletePartner(id))) return;
+  closeModal(); clearSelection(); go('partners');
+}
+async function delProject(id){
+  const p = Store.project(id); if(!p) return;
+  const n = Store.commitmentsOf(id).length;
+  const also = n ? `\n\nIts ${n} commitment${n===1?'':'s'} and every ledger entry recorded against them go too.` : '';
+  if(!confirm(`Delete ${p.title}?${also}\n\nThis cannot be undone.`)) return;
+  if(!await attempt(()=>Store.deleteProject(id))) return;
+  closeModal(); clearSelection(); go('projects');
+}
+async function delCommitment(id){
+  const c = Store.commitment(id); if(!c) return;
+  const pos = Store.commitmentPosition(c);
+  const n = pos.ledger ? pos.ledger.entries.length : 0;
+  const also = n ? `\n\nIts partner ledger and ${n} entr${n===1?'y':'ies'} go with it.` : '';
+  if(!confirm(`Delete commitment ${c.code}?${also}\n\nThis cannot be undone.`)) return;
+  if(!await attempt(()=>Store.deleteCommitment(id))) return;
+  closeModal();
+  /* the open ledger may have just been destroyed */
+  if(pos.ledger && app.openPartnerLedgerId===pos.ledger.id) app.openPartnerLedgerId=null;
+  render();
+}
+
+async function delEntry(kind, ledgerId, entryId){
+  if(!confirm('Delete this entry? Every balance it feeds is recalculated.')) return;
+  if(!await attempt(()=>Store.removeEntry(kind, ledgerId, entryId))) return;
   render();
 }
 function openPartnerLedger(id){ closeModal(); app.allPartnerLedgers=false; app.openPartnerLedgerId=id; go('partner-ledgers'); }
@@ -974,11 +1049,16 @@ function exportJson(){
   a.download = (Store.mode==='ypiresies'?'services':'projects')+'-data.json';
   a.click(); URL.revokeObjectURL(a.href);
 }
+/* Goes through Persistence, not Store.load: loading into memory alone would
+   look like a successful import until the next restart, when it vanished. */
 function importJson(file){
   const r = new FileReader();
-  r.onload = () => {
-    try{ Store.load(JSON.parse(r.result)); }
+  r.onload = async () => {
+    let payload;
+    try{ payload = JSON.parse(r.result); }
     catch(err){ return alert('That file is not valid JSON. Export a workspace first to see the expected shape.'); }
+    if(!confirm('Replace this workspace with the contents of that file? Anything already here is lost.')) return;
+    if(!await attempt(()=>Persistence.import(payload))) return;
     clearSelection(); go('projects');
   };
   r.readAsText(file);
@@ -1000,7 +1080,8 @@ Object.assign(window,{app, render, setQ, closeModal,
   projectForm, clientForm, partnerForm, commitmentForm,
   toggleInlineClient, cancelInlineClient, syncPeriod, syncRevenue,
   mpToggle, mpStep, mpPick,
-  entryForm, delEntry, openPartnerLedger});
+  entryForm, delEntry, openPartnerLedger,
+  delClient, delPartner, delProject, delCommitment});
 
 document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>{
   if(b.dataset.route==='projects') app.filterClientId=null;
@@ -1032,10 +1113,13 @@ document.addEventListener('click',e=>{
     'new-commitment':commitmentForm,
     'edit-open-project':()=>projectForm(app.openProjectId),
     'edit-open-partner':()=>partnerForm(app.openPartnerId),
-    'open-project-ledger':()=>{
-      /* one ledger per project — created on first visit rather than erroring */
-      let ledger = null;
-      if(!attempt(()=>{ ledger = Store.ensureClientLedger(app.openProjectId); })) return;
+    'open-project-ledger':async ()=>{
+      /* one ledger per project — created on first visit rather than erroring.
+         The call returns the refreshed workspace, so the ledger is read back
+         from the store rather than from a return value. */
+      if(!await attempt(()=>Store.ensureClientLedger(app.openProjectId))) return;
+      const ledger = Store.clientLedgerOf(app.openProjectId);
+      if(!ledger) return alert('That ledger could not be opened. Try again.');
       app.allClientLedgers=false; app.openClientLedgerId=ledger.id; go('client-ledgers');
     }}[a.dataset.act] || (()=>{}))();
 });

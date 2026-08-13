@@ -73,6 +73,30 @@ const Persistence = (function () {
      because every caller is a render path and cannot await. */
   let dev = !TAURI;
 
+  /* ── wire types ─────────────────────────────────────────────────────
+     Every form builds its payload with `Object.fromEntries(new FormData())`,
+     which yields strings for everything. The Rust structs declare `f64`, and
+     serde does not coerce: `"85000"` arrives as a type error and the whole
+     invoke rejects before the command runs. `#[serde(default)]` does not
+     help — it covers a missing field, not a wrongly typed one.
+
+     Converting here rather than in app.js keeps the arithmetic out of the
+     render layer, and keeps it in the one file that owns the wire format. */
+  const num = v => {
+    if (v === '' || v === null || v === undefined) return 0;
+    const n = Number(v);
+    if (!Number.isFinite(n)) throw new Error('That amount is not a number.');
+    return n;
+  };
+
+  const projectData    = d => ({ ...d, agreedInvoice: num(d.agreedInvoice),
+                                       agreedCash:    num(d.agreedCash) });
+  const commitmentData = d => ({ ...d, agreedAmount:  num(d.agreedAmount) });
+  const entryData      = d => ({ ...d, invoiceDebit:  num(d.invoiceDebit),
+                                       invoiceCredit: num(d.invoiceCredit),
+                                       cashDebit:     num(d.cashDebit),
+                                       cashCredit:    num(d.cashCredit) });
+
   /* ── mutation map ───────────────────────────────────────────────────
      Store method → Rust command, and how its arguments are named on the
      wire. Rust receives camelCase and deserialises to snake_case fields.  */
@@ -85,12 +109,12 @@ const Persistence = (function () {
     updatePartner:    ['update_partner',     (id, d) => ({ id, data: d })],
     deletePartner:    ['delete_partner',     id => ({ id })],
 
-    createProject:    ['create_project',     d => ({ data: d })],
-    updateProject:    ['update_project',     (id, d) => ({ id, data: d })],
+    createProject:    ['create_project',     d => ({ data: projectData(d) })],
+    updateProject:    ['update_project',     (id, d) => ({ id, data: projectData(d) })],
     deleteProject:    ['delete_project',     id => ({ id })],
 
-    createCommitment: ['create_commitment',  d => ({ data: d })],
-    updateCommitment: ['update_commitment',  (id, d) => ({ id, data: d })],
+    createCommitment: ['create_commitment',  d => ({ data: commitmentData(d) })],
+    updateCommitment: ['update_commitment',  (id, d) => ({ id, data: commitmentData(d) })],
     deleteCommitment: ['delete_commitment',  id => ({ id })],
 
     ensureClientLedger: ['ensure_client_ledger', projectId => ({ projectId })],
@@ -98,8 +122,8 @@ const Persistence = (function () {
     /* addEntry/removeEntry drop the `kind` argument the prototype needed:
        a ledger id identifies its own kind in the database. Kept in the
        signature so existing call sites keep working unchanged. */
-    addEntry:    ['add_entry',    (kind, ledgerId, data) => ({ ledgerId, data })],
-    updateEntry: ['update_entry', (kind, ledgerId, id, data) => ({ id, data })],
+    addEntry:    ['add_entry',    (kind, ledgerId, data) => ({ ledgerId, data: entryData(data) })],
+    updateEntry: ['update_entry', (kind, ledgerId, id, data) => ({ id, data: entryData(data) })],
     removeEntry: ['remove_entry', (kind, ledgerId, entryId) => ({ id: entryId })],
 
     reset: ['reset_workspace', () => ({})]

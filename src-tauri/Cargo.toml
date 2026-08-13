@@ -1,6 +1,6 @@
 [package]
 name = "dioptra"
-version = "0.1.0"
+version = "1.0.0"
 description = "Dioptra — Project Finance"
 authors = ["Dioptra"]
 edition = "2021"

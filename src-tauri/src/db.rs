@@ -68,6 +68,65 @@ pub fn next_code(conn: &Connection, mode: &str, prefix: &str) -> rusqlite::Resul
     Ok(format!("{prefix}-{n:03}"))
 }
 
+/// How many dated backups to keep. Roughly a fortnight of working days,
+/// which is long enough to notice a mistake and short enough that the folder
+/// stays comprehensible to whoever has to look in it.
+const KEEP_BACKUPS: usize = 14;
+
+/// One backup per calendar day, taken at startup.
+///
+/// Startup is the right moment: it captures the books as the last session
+/// left them, before this one can damage anything. It also needs no timer,
+/// no scheduled task and no second process — a Windows Task Scheduler job
+/// copying the file would race the app's own connection, and under WAL a
+/// plain file copy can miss committed data.
+///
+/// A failure here must never stop the app opening: the client's books being
+/// unreachable is a far worse outcome than a missing backup, so the caller
+/// logs and continues.
+pub fn backup_daily(conn: &Connection, db_path: &Path) -> rusqlite::Result<PathBuf> {
+    let dir = db_path
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join("backups");
+    std::fs::create_dir_all(&dir).ok();
+
+    let today: String = conn.query_row("SELECT date('now','localtime')", [], |r| r.get(0))?;
+    let dest = dir.join(format!("dioptra-{today}.sqlite"));
+
+    // Already backed up today. Taking another would overwrite this morning's
+    // copy with the damage the user is about to ask us to undo.
+    if !dest.exists() {
+        backup_to(conn, &dest)?;
+    }
+    prune_backups(&dir);
+    Ok(dest)
+}
+
+/// Keeps the newest `KEEP_BACKUPS` files and deletes the rest. Names sort
+/// chronologically because the date is ISO, so sorting by name is enough.
+fn prune_backups(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut files: Vec<PathBuf> = entries
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("dioptra-") && n.ends_with(".sqlite"))
+        })
+        .collect();
+    if files.len() <= KEEP_BACKUPS {
+        return;
+    }
+    files.sort();
+    for old in &files[..files.len() - KEEP_BACKUPS] {
+        std::fs::remove_file(old).ok();
+    }
+}
+
 /// Copies the database to `dest`, safely, while the app is running.
 /// WAL means a plain file copy can miss committed data; this uses SQLite's
 /// own backup API instead.

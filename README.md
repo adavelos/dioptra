@@ -181,8 +181,17 @@ Requires Rust, Node, and on Windows the MSVC build tools.
 ```
 npm install
 npm run dev      # first run compiles the Rust tree — 5-15 minutes
-npm run build    # installer under src-tauri/target/release/bundle/
+npm run build    # installer under src-tauri/target/release/bundle/nsis/
 ```
+
+The bundle target is **NSIS only**. It installs per-user, so it needs no
+administrator rights, and it checks for the WebView2 runtime and fetches it if
+missing — which is the thing a bare `.exe` cannot do. MSI was dropped: it needs
+admin and buys nothing without group-policy deployment.
+
+The installer is **unsigned**. SmartScreen will show *"Windows protected your
+PC"* on first run, and the client has to choose *More info → Run anyway*. Tell
+them before they open it.
 
 `app/index.html` also opens directly in a browser, with localStorage standing in
 for SQLite. Use it for layout work — it saves a compile cycle. The browser path
@@ -221,6 +230,17 @@ That one file is the entire backup. `backup_database` copies it through
 SQLite's own `VACUUM INTO` rather than a filesystem copy, because under WAL a
 plain copy can miss committed data.
 
+**Automatic backups.** On startup, before the window opens, the app writes one
+dated copy per calendar day to `backups/dioptra-YYYY-MM-DD.sqlite` beside the
+database, keeping the last 14 and deleting older ones. Startup is deliberate:
+it captures the books as the last session left them, before this one can damage
+anything, and a second run on the same day will not overwrite the morning's copy
+with damage the user is trying to undo. It needs no scheduled task — an external
+job copying the file would race the app's own connection.
+
+A failed backup is logged and never blocks the app from opening. Restoring is a
+manual file copy over `dioptra.sqlite`, with the app closed.
+
 ### Migrations
 
 Add `migrations/00N_name.sql`, append it to `MIGRATIONS` in `src/db.rs`. Never
@@ -231,15 +251,13 @@ through it. `user_version` tracks how far a database has come.
 
 ## 6. State of the work
 
-**Done.** Schema, migrations, all backend commands (including the edit and
-delete paths the interface does not expose yet), error mapping, backup, the
-persistence bridge, a complete browser prototype, and the DEV/PROD split.
+**Done.** Schema, migrations, all backend commands, error mapping, backup, the
+persistence bridge, a complete browser prototype, the DEV/PROD split, edit and
+delete across every entity, the `await` migration, and daily rolling backups.
 
-**In progress.** Migrating `app.js` mutation call sites to `await`. Most run
-through the `attempt()` helper at `app.js:72`, which makes this far smaller than
-it looks — see AGENTS.md. `Persistence.init()` is now called at boot, so writes
-do reach SQLite; the call sites that still do not `await` render a repaint early.
+**Not started.** Importing the real books, PDF and Excel export of ledgers, a
+signed installer, auto-update, and a smoke test suite over the commands.
 
-**Not started.** Edit and delete in the interface, importing the real books,
-PDF and Excel export of ledgers, rolling backups, a signed installer,
-auto-update, and a smoke test suite over the commands.
+**Known limits.** The installer is unsigned, so Windows SmartScreen warns on
+first run. Import and export are DEV-only, which means the initial load of a
+client's existing books has to be done from a development build.

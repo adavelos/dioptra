@@ -182,6 +182,16 @@ const Store = (function () {
     return Object.assign(client, data);
   }
 
+  /* Refused while projects still point at it, matching `delete_client` in
+     commands.rs — the schema's ON DELETE RESTRICT is the real enforcement;
+     this is only how the user hears about it before the round trip. */
+  function deleteClient(id) {
+    const used = projectsOf(id).length;
+    if (used) throw new Error(
+      `This client still has ${used} ${TERMS[mode].j}${used === 1 ? '' : 's'}. Remove or reassign them first.`);
+    ws().clients = ws().clients.filter(c => c.id !== id);
+  }
+
   function createPartner(data) {
     if (!String(data.name || '').trim()) throw new Error('A partner needs a name.');
     if (ws().partners.some(p => norm(p.name) === norm(data.name)))
@@ -196,6 +206,13 @@ const Store = (function () {
     if (ws().partners.some(p => p.id !== id && norm(p.name) === norm(data.name)))
       throw new Error('A partner with this name already exists.');
     return Object.assign(partner, data);
+  }
+
+  function deletePartner(id) {
+    const used = commitmentsForPartner(id).length;
+    if (used) throw new Error(
+      `This partner is engaged on ${used} commitment${used === 1 ? '' : 's'}. Remove those first.`);
+    ws().partners = ws().partners.filter(p => p.id !== id);
   }
 
   function validateProject(data) {
@@ -226,6 +243,17 @@ const Store = (function () {
     });
   }
 
+  /* Cascades, exactly as the schema does: the commitments on this project,
+     their partner ledgers, and its client ledger all go with it. Every entry
+     underneath them goes too, so the caller must have said so out loud. */
+  function deleteProject(id) {
+    const project = byId(ws().projects, id);
+    if (!project) throw new Error(`That ${TERMS[mode].j} no longer exists.`);
+    commitmentsOf(id).forEach(c => deleteCommitment(c.id));
+    ws().clientLedgers = ws().clientLedgers.filter(l => l.projectId !== id);
+    ws().projects      = ws().projects.filter(p => p.id !== id);
+  }
+
   /* A commitment always creates a new record — never merged with an
      existing one for the same partner+project pair — and always brings
      its own partner ledger with it. */
@@ -253,6 +281,29 @@ const Store = (function () {
       entries: []
     });
     return commitment;
+  }
+
+  /* The project and its client are fixed at creation: moving a commitment
+     between projects would move money that is already recorded against one
+     of them. Change the partner, terms or value; not where it hangs. */
+  function updateCommitment(id, data) {
+    const commitment = byId(ws().commitments, id);
+    if (!commitment) throw new Error('That commitment no longer exists.');
+    if (!byId(ws().partners, data.partnerId)) throw new Error('Pick a partner.');
+    return Object.assign(commitment, {
+      partnerId:    data.partnerId,
+      type:         data.type,
+      scope:        data.scope,
+      startDate:    data.startDate,
+      agreedAmount: Number(data.agreedAmount || 0)
+    });
+  }
+
+  /* Takes its partner ledger with it — one ledger per commitment, so the
+     ledger has nothing left to belong to. */
+  function deleteCommitment(id) {
+    ws().partnerLedgers = ws().partnerLedgers.filter(l => l.commitmentId !== id);
+    ws().commitments    = ws().commitments.filter(c => c.id !== id);
   }
 
   /* One client ledger per project — returns the existing one if present. */
@@ -289,6 +340,21 @@ const Store = (function () {
     };
     ledger.entries.push(entry);
     return entry;
+  }
+  function updateEntry(kind, ledgerId, entryId, data) {
+    const ledger = byId(ledgersFor(kind), ledgerId);
+    if (!ledger) throw new Error('That ledger no longer exists.');
+    const entry = byId(ledger.entries, entryId);
+    if (!entry) throw new Error('That entry no longer exists.');
+    if (!data.date) throw new Error('An entry needs a date.');
+    return Object.assign(entry, {
+      date: data.date,
+      reason: data.reason,
+      invoiceDebit:  Number(data.invoiceDebit  || 0),
+      invoiceCredit: Number(data.invoiceCredit || 0),
+      cashDebit:     Number(data.cashDebit     || 0),
+      cashCredit:    Number(data.cashCredit    || 0)
+    });
   }
   function removeEntry(kind, ledgerId, entryId) {
     const ledger = byId(ledgersFor(kind), ledgerId);
@@ -473,11 +539,12 @@ const Store = (function () {
     },
 
     /* mutations */
-    createClient, updateClient,
-    createPartner, updatePartner,
-    createProject, updateProject,
-    createCommitment, ensureClientLedger,
-    addEntry, removeEntry,
+    createClient, updateClient, deleteClient,
+    createPartner, updatePartner, deletePartner,
+    createProject, updateProject, deleteProject,
+    createCommitment, updateCommitment, deleteCommitment,
+    ensureClientLedger,
+    addEntry, updateEntry, removeEntry,
 
     /* calculations */
     totals, commitmentPosition, projectPosition, portfolio, band, bandLabel,
