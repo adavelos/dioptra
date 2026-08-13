@@ -216,7 +216,8 @@ function viewCommitments(){
           <button class="btn btn-sm" onclick="commitmentForm('${x.id}')">Edit</button>
           <button class="btn btn-sm btn-danger" onclick="delCommitment('${x.id}')">Delete</button></td>
       </tr>`;
-    }).join('') || `<tr><td colspan="9" class="empty">No partners assigned to this ${t.j} yet.</td></tr>`;
+    }).join('') || `<tr><td colspan="9" class="empty">No partners assigned to this ${t.j} yet.
+      <button class="btn btn-sm btn-primary" data-act="new-commitment">Assign partner</button></td></tr>`;
 
   root.innerHTML = `
   <section class="tblock">
@@ -608,6 +609,7 @@ function showProject(id){
     </table></div>
     <div class="actions">
       <button class="btn" onclick="openProject('${p.id}')">Open commitments →</button>
+      <button class="btn btn-primary" onclick="assignPartner('${p.id}')">Assign partner</button>
     </div>`,
     `<button class="btn btn-sm btn-danger" onclick="delProject('${p.id}')">Delete</button>
      <button class="btn btn-sm btn-primary" onclick="projectForm('${p.id}')">Edit</button>`);
@@ -921,11 +923,23 @@ function syncRevenue(){
 /* Editing never moves a commitment to another project: money is already
    recorded against the one it has. Partner, terms and value are editable;
    where it hangs is not. */
+/* Opens the project's commitments page, then the form on top of it — so the
+   user lands somewhere that makes sense whether they cancel or save. */
+function assignPartner(projectId){
+  openProject(projectId);
+  commitmentForm();
+}
+
 function commitmentForm(id){
   const t = Store.terms();
   const c = id ? Store.commitment(id) : null;
   const p = Store.project(c ? c.projectId : app.openProjectId); if(!p) return;
-  if(!Store.partners().length) return alert('Add a partner first.');
+  /* A commitment needs a partner to name, so offer to create one rather than
+     dead-ending on an alert. */
+  if(!Store.partners().length){
+    if(!confirm('There are no partners yet. Create one now?')) return;
+    return partnerForm();
+  }
   const existing = Store.commitmentsOf(p.id).length;
   modal(c ? `Edit ${c.code}` : 'Assign partner',
     c ? `Commitment on ${p.title}. The ${t.j} it belongs to cannot be changed.`
@@ -1081,7 +1095,7 @@ Object.assign(window,{app, render, setQ, closeModal,
   toggleInlineClient, cancelInlineClient, syncPeriod, syncRevenue,
   mpToggle, mpStep, mpPick,
   entryForm, delEntry, openPartnerLedger,
-  delClient, delPartner, delProject, delCommitment});
+  delClient, delPartner, delProject, delCommitment, assignPartner});
 
 document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>{
   if(b.dataset.route==='projects') app.filterClientId=null;
