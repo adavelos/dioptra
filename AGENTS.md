@@ -91,13 +91,32 @@ async function attempt(fn) {
 ```
 
 Each caller then becomes `if (!await attempt(...)) return;` inside an `async`
-handler. The stragglers are the direct calls — `delEntry`, `Store.seed`, and the
-import path — plus `Persistence.init()`, which must be awaited before the first
-`render()` and currently is not called at all.
+handler. The stragglers are the direct calls — `delEntry` and the `importJson`
+path, which still calls `Store.load` instead of `Persistence.import`, so a
+loaded file is never written to the database.
 
 **A missing `await` does not throw.** It renders before the write lands and the
 record appears one repaint late. If you see a saved row flicker in behind, that
 is the cause. Check for it before assuming anything more interesting.
+
+---
+
+## DEV and PROD
+
+There is one switch and it is the build profile. `npm run dev` compiles a debug
+binary — that is DEV. `npm run build` is PROD. No flag, no env var, no setting:
+a shipped binary cannot be argued into DEV by whoever is running it.
+
+`is_dev_build()` in `commands.rs` is the only place that reads it. Two things
+follow from it:
+
+- The tools row in the rail (`#tools`) renders only in DEV. It ships `hidden`
+  and `init()` reveals it, so PROD never flashes it.
+- `reset_workspace` and `import_workspace` call `dev_only()` and refuse in
+  PROD. **Hiding a button is not protection** — a command stays callable from
+  the webview console. Any new command that can destroy or replace records
+  gets the same guard. Read-only commands (`db_path`, `backup_database`) do
+  not: they are the safety net, not the hazard.
 
 ---
 
@@ -106,7 +125,7 @@ is the cause. Check for it before assuming anything more interesting.
 There is no test suite yet. Until there is:
 
 - **Layout and rendering:** open `app/index.html` in a browser. localStorage
-  stands in for SQLite and `Store.seed()` populates it. No compile needed.
+  stands in for SQLite, and the ⛁ tool loads sample data. No compile needed.
 - **Anything touching the backend:** `npm run dev`. There is no shortcut; the
   browser path does not exercise a single line of Rust.
 - **Schema changes:** run against a database that already has data in it.

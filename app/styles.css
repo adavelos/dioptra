@@ -64,6 +64,9 @@ button{cursor:pointer;border:none;background:none;color:inherit}
 .seg button{flex:1;padding:6px 4px;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .tools{display:flex;gap:6px}
+/* The row ships hidden and only a DEV build reveals it; `display:flex` above
+   would otherwise win against the [hidden] attribute. */
+.tools[hidden]{display:none}
 .tool{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:2px;background:var(--surface-2);color:var(--muted);font-size:13px;transition:.12s}
 .tool:hover{background:var(--surface-3);color:var(--ink)}
 .tool.danger:hover{background:var(--neg-soft);color:var(--neg);border-color:var(--neg)}

@@ -68,6 +68,11 @@ const Persistence = (function () {
 
   const backend = TAURI ? sqlite : local;
 
+  /* DEV or PROD. Rust decides from the build profile; the browser prototype
+     is always DEV, since it has no shipped form. Resolved once in init(),
+     because every caller is a render path and cannot await. */
+  let dev = !TAURI;
+
   /* ── mutation map ───────────────────────────────────────────────────
      Store method → Rust command, and how its arguments are named on the
      wire. Rust receives camelCase and deserialises to snake_case fields.  */
@@ -119,11 +124,13 @@ const Persistence = (function () {
   /* ── public ─────────────────────────────────────────────────────────── */
   return {
     get isDesktop() { return TAURI; },
+    get isDev() { return dev; },
 
     /* Call once, before the first render. Loads the active workspace and
        installs the write-through wrappers. */
     async init() {
       wrap();
+      if (TAURI) dev = await invoke('is_dev');
       await this.reload();
     },
 

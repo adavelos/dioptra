@@ -296,10 +296,17 @@ const Store = (function () {
     ledger.entries = ledger.entries.filter(e => e.id !== entryId);
   }
 
-  /* ── seed data ─────────────────────────────────────────────────────
-     Demo content so the prototype opens populated. Delete for production. */
-  function seed(){
-    const A = WORKSPACES.erga;
+  /* ── sample data ───────────────────────────────────────────────────
+     A populated workspace, *returned* rather than installed. The tools
+     button feeds it through the same import path an exported file takes,
+     so the desktop build writes it to SQLite like any other data and the
+     app still opens empty on a fresh install. */
+  function sample(mode){
+    return mode === 'ypiresies' ? sampleYpiresies() : sampleErga();
+  }
+
+  function sampleErga(){
+    const A = blank();
     const mk = (arr,pfx,o) => { const x={id:`${pfx}_${A.seq++}`,...o}; arr.push(x); return x.id; };
     const ent = (date,reason,iDr,iCr,cDr,cCr) =>
       ({id:`ent_${A.seq++}`,date,reason,invoiceDebit:iDr,invoiceCredit:iCr,cashDebit:cDr,cashCredit:cCr});
@@ -377,8 +384,11 @@ const Store = (function () {
     cl('CL-004',c4,p5,[ent('2026-05-20','Shell progress claim',24000,0,3000,0),
                        ent('2026-07-12','1st client instalment',0,24000,0,3000)]);
 
-    /* --- services workspace --- */
-    const B = WORKSPACES.ypiresies;
+    return { mode:'erga', ...A };
+  }
+
+  function sampleYpiresies(){
+    const B = blank();
     const mkB = (arr,pfx,o) => { const x={id:`${pfx}_${B.seq++}`,...o}; arr.push(x); return x.id; };
     const entB = (date,reason,iDr,iCr,cDr,cCr) =>
       ({id:`ent_${B.seq++}`,date,reason,invoiceDebit:iDr,invoiceCredit:iCr,cashDebit:cDr,cashCredit:cCr});
@@ -393,6 +403,7 @@ const Store = (function () {
       entB('2026-01-20','Phase 1 fee invoice',9000,0,0,0), entB('2026-02-28','1st client payment',0,9000,0,0)]});
     mkB(B.clientLedgers,'cled',{code:'CL-002',employerId:b2,projectId:q2,entries:[
       entB('2026-04-05','Study fee invoice',6500,0,1500,0), entB('2026-05-12','Client payment',0,4000,0,1500)]});
+    return { mode:'ypiresies', ...B };
   }
 
 
@@ -484,6 +495,6 @@ const Store = (function () {
     ]),
 
     /* persistence */
-    serialize, load, reset, seed
+    serialize, load, reset, sample
   };
 })();

@@ -44,6 +44,7 @@ fn main() {
             commands::remove_entry,
             commands::reset_workspace,
             commands::import_workspace,
+            commands::is_dev,
             commands::db_path,
             commands::backup_database,
         ])

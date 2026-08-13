@@ -27,6 +27,27 @@ fn check_mode(mode: &str) -> Result<()> {
     }
 }
 
+/// DEV or PROD, decided by the build profile and nothing else. `npm run dev`
+/// compiles a debug binary and is DEV; `npm run build` is PROD. There is no
+/// flag, no environment variable and no setting — a shipped binary cannot be
+/// talked into DEV by whoever is running it.
+const fn is_dev_build() -> bool {
+    cfg!(debug_assertions)
+}
+
+/// Refuses a command that has no business existing in a shipped build.
+///
+/// Hiding the buttons is not the protection; this is. A command stays
+/// callable from the webview console whether or not anything renders it.
+fn dev_only() -> Result<()> {
+    if is_dev_build() {
+        return Ok(());
+    }
+    Err(Error::msg(
+        "That tool is only available in a development build.",
+    ))
+}
+
 fn required(value: &str, message: &str) -> Result<String> {
     let t = value.trim();
     if t.is_empty() {
@@ -560,6 +581,7 @@ pub fn remove_entry(db: State<Db>, mode: String, id: String) -> Result<Snapshot>
 /// Wipes one workspace. The other is untouched.
 #[tauri::command]
 pub fn reset_workspace(db: State<Db>, mode: String) -> Result<Snapshot> {
+    dev_only()?;
     check_mode(&mode)?;
     let mut conn = db.0.lock().unwrap();
     let tx = conn.transaction()?;
@@ -584,6 +606,7 @@ pub fn reset_workspace(db: State<Db>, mode: String) -> Result<Snapshot> {
 /// the next `next_id` would collide with an imported record.
 #[tauri::command]
 pub fn import_workspace(db: State<Db>, mode: String, payload: Snapshot) -> Result<Snapshot> {
+    dev_only()?;
     check_mode(&mode)?;
     let mut conn = db.0.lock().unwrap();
     let tx = conn.transaction()?;
@@ -675,6 +698,16 @@ pub fn import_workspace(db: State<Db>, mode: String, payload: Snapshot) -> Resul
 
     tx.commit()?;
     read_snapshot(&conn, &mode)
+}
+
+// ── build profile ────────────────────────────────────────────────────────
+
+/// Answers the one question the frontend needs: is this a development build?
+/// It decides whether the tools row renders at all. The guards above do not
+/// depend on the answer — they check for themselves.
+#[tauri::command]
+pub fn is_dev() -> Result<bool> {
+    Ok(is_dev_build())
 }
 
 // ── file locations and backup ────────────────────────────────────────────

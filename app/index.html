@@ -43,10 +43,13 @@
         <button data-mode="erga">Projects</button>
         <button data-mode="ypiresies">Services</button>
       </div>
-      <div class="tools">
+      <!-- Hidden until init() confirms a DEV build. Hidden is the default so
+           a PROD window never flashes the row before the answer arrives. -->
+      <div class="tools" id="tools" hidden>
         <button class="tool" id="themeBtn" title="Toggle light / dark">◐</button>
         <button class="tool" id="exportBtn" title="Export JSON">↓</button>
         <button class="tool" id="importBtn" title="Import JSON">↑</button>
+        <button class="tool" id="sampleBtn" title="Load sample data into this workspace">⛁</button>
         <button class="tool danger" id="resetBtn" title="Clear this workspace">✕</button>
         <input type="file" id="importFile" accept="application/json" style="display:none">
       </div>

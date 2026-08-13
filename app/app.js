@@ -983,9 +983,16 @@ function importJson(file){
   };
   r.readAsText(file);
 }
-function resetWorkspace(){
+async function resetWorkspace(){
   if(!confirm('Clear every record in this workspace? This cannot be undone.')) return;
-  Store.reset(); clearSelection(); go('projects');
+  await Store.reset(); clearSelection(); go('projects');
+}
+/* Replaces the workspace, rather than adding to it: sample data carries its
+   own ids and codes, and merging it into real records would collide. */
+async function loadSampleData(){
+  if(!confirm('Replace this workspace with sample data? Anything already here is lost.')) return;
+  await Persistence.import(Store.sample(Store.mode));
+  clearSelection(); go('projects');
 }
 
 Object.assign(window,{app, render, setQ, closeModal,
@@ -999,9 +1006,11 @@ document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=
   if(b.dataset.route==='projects') app.filterClientId=null;
   go(b.dataset.route);
 }));
-document.querySelectorAll('#modeSeg button').forEach(b=>b.addEventListener('click',()=>{
+document.querySelectorAll('#modeSeg button').forEach(b=>b.addEventListener('click',async()=>{
   if(b.dataset.mode===Store.mode) return;
   Store.setMode(b.dataset.mode);
+  /* only the active workspace is held in memory — pull the other one in */
+  await Persistence.reload();
   clearSelection();
   go('projects');
 }));
@@ -1036,6 +1045,7 @@ document.getElementById('importBtn').addEventListener('click',()=>document.getEl
 document.getElementById('importFile').addEventListener('change',e=>{
   const f = e.target.files[0]; if(f) importJson(f); e.target.value='';
 });
+document.getElementById('sampleBtn').addEventListener('click',loadSampleData);
 document.getElementById('resetBtn').addEventListener('click',resetWorkspace);
 document.getElementById('themeBtn').addEventListener('click',()=>{
   const el = document.documentElement;
@@ -1044,5 +1054,12 @@ document.getElementById('themeBtn').addEventListener('click',()=>{
   el.setAttribute('data-theme', dark ? 'light' : 'dark');
 });
 
-Store.seed();
-render();
+/* Empty is the default state: nothing is seeded here. The workspace comes
+   from wherever it was left — SQLite under Tauri, localStorage in a browser. */
+Persistence.init().then(()=>{
+  /* The tools row is DEV-only. This just stops it rendering; what actually
+     protects the data is `dev_only()` in commands.rs, which refuses the
+     destructive commands in a PROD build whatever calls them. */
+  document.getElementById('tools').hidden = !Persistence.isDev;
+  render();
+});
