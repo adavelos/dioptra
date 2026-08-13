@@ -1,0 +1,14 @@
+{
+  "name": "dioptra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dioptra — Project Finance. Desktop app, local SQLite, no server.",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

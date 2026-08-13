@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dioptra — Project Finance</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app">
+  <nav class="rail">
+    <div class="rail-brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M3 20h18M6 20V9l6-5 6 5v11M9.5 20v-5h5v5"/>
+        </svg>
+        <h1>Dioptra</h1>
+      </div>
+      <div class="sub">Project Finance</div>
+    </div>
+
+    <div class="rail-group">
+      <div class="lbl">Delivery</div>
+      <button class="nav-item" data-route="projects"><span data-nav-label>Projects</span><span class="tally" data-tally="projects"></span></button>
+      <button class="nav-item" data-route="clients"><span>Clients</span><span class="tally" data-tally="clients"></span></button>
+      <button class="nav-item" data-route="partners"><span>Partners</span><span class="tally" data-tally="partners"></span></button>
+    </div>
+
+    <div class="rail-group">
+      <div class="lbl">Ledgers</div>
+      <button class="nav-item" data-route="client-ledgers"><span>Client Ledgers</span><span class="tally" data-tally="cled"></span></button>
+      <button class="nav-item" data-route="partner-ledgers"><span>Partner Ledgers</span><span class="tally" data-tally="pled"></span></button>
+    </div>
+
+    <div class="rail-group">
+      <div class="lbl">Review</div>
+      <button class="nav-item" data-route="dashboard"><span>Dashboard</span></button>
+    </div>
+
+    <div class="rail-foot">
+      <div class="seg" id="modeSeg">
+        <button data-mode="erga">Projects</button>
+        <button data-mode="ypiresies">Services</button>
+      </div>
+      <div class="tools">
+        <button class="tool" id="themeBtn" title="Toggle light / dark">◐</button>
+        <button class="tool" id="exportBtn" title="Export JSON">↓</button>
+        <button class="tool" id="importBtn" title="Import JSON">↑</button>
+        <button class="tool danger" id="resetBtn" title="Clear this workspace">✕</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow" id="eyebrow"></div>
+        <h2 id="pageTitle">Projects</h2>
+        <p id="pageSub"></p>
+      </div>
+      <div class="toolbar" id="pageActions"></div>
+    </header>
+    <div class="content" id="root"></div>
+  </main>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div><h3 id="modalTitle"></h3><p id="modalSub"></p></div>
+      <div class="hactions" id="modalActions"></div>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<datalist id="dlLocations"></datalist>
+<datalist id="dlTaxOffices"></datalist>
+
+<!-- Order matters: store.js defines the API, persistence.js redirects its
+     mutations at SQLite (desktop) or localStorage (browser), app.js renders. -->
+<script src="store.js"></script>
+<script src="persistence.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

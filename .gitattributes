@@ -1,0 +1,12 @@
+# Source is edited in WSL and built on Windows. Without this, every file
+# churns its line endings on the trip across and diffs become unreadable.
+* text=auto eol=lf
+
+# Batch files only run with CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.ico binary
+*.icns binary
+*.sqlite binary

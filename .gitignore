@@ -1,0 +1,34 @@
+# ── build output ──────────────────────────────────────────────────────────
+node_modules/
+src-tauri/target/
+src-tauri/gen/            # generated Tauri schemas and bindings
+
+# ── generated icons ───────────────────────────────────────────────────────
+# `npm run tauri icon logo.png` regenerates these from logo.png, which is
+# tracked. No reason to version derived binaries.
+src-tauri/icons/*.png
+src-tauri/icons/*.ico
+src-tauri/icons/*.icns
+
+# ── local data ────────────────────────────────────────────────────────────
+# The database lives in the OS app-data directory, but a stray copy here
+# would be real books. Never commit one.
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# ── signing and secrets ───────────────────────────────────────────────────
+*.pfx
+*.p12
+*.pem
+.env
+.env.*
+
+# ── editors and OS ────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
