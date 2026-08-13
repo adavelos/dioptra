@@ -72,11 +72,8 @@ const Store = (function () {
   }
 
   /* ── lookup pools: seeded, then extended by whatever the user types ── */
-  const SEED_LOCATIONS = ['Chalandri, Athens','Marousi, Athens','Kifisia, Athens','Glyfada, Athens',
-    'Piraeus','Rafina, Attica','Vouliagmeni','Nemea, Corinthia','Thessaloniki','Patras',
-    'Heraklion, Crete','Volos'];
-  const SEED_TAX_OFFICES = ['Athens Corporate','Athens A','Athens B','Pallini','Acharnon','Peristeriou',
-    'Elefsina','Nea Ionia','Piraeus','Corinth','Thessaloniki A','Thessaloniki B','Patras','Heraklion'];
+  const SEED_LOCATIONS = ['Argos','Nafplio','Kiveri','Miloi','Athens'];
+  const SEED_TAX_OFFICES = ['Argous','Nafpliou'];
 
   const uniqSort = xs => [...new Set(xs.filter(x => x && String(x).trim()))]
     .sort((a, b) => a.localeCompare(b));
