@@ -4,6 +4,7 @@
   "private": true,
   "description": "Dioptra — Project Finance. Desktop app, local SQLite, no server.",
   "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
     "dev": "tauri dev",
     "build": "tauri build",
     "tauri": "tauri"
