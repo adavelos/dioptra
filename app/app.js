@@ -688,16 +688,12 @@ const opts = (xs, sel) => xs.map(v=>`<option value="${esc(v)}"${v===sel?' select
 
 /* -- client (create-in-place fields reused inside the project form) -- */
 const clientFieldsHTML = (c={}, prefix='') => `
-  <div class="field wide"><span class="lbl">Name / company</span>
-    <input name="${prefix}name" value="${esc(c.name||'')}" required></div>
-  <div class="field wide"><span class="lbl">Address</span>
-    <input name="${prefix}address" value="${esc(c.address||'')}"></div>
-  <div class="field"><span class="lbl">Phone</span><input name="${prefix}phone" value="${esc(c.phone||'')}"></div>
-  <div class="field"><span class="lbl">Email</span><input type="email" name="${prefix}email" value="${esc(c.email||'')}"></div>
-  <div class="field"><span class="lbl">VAT number</span><input name="${prefix}afm" value="${esc(c.afm||'')}"></div>
-  <div class="field"><span class="lbl">Tax office</span>
-    <input name="${prefix}doy" list="dlTaxOffices" value="${esc(c.doy||'')}" placeholder="Start typing…">
-    <span class="hint">Pick a known office or type a new one to add it.</span></div>`;
+  <div class="field wide"><input name="${prefix}name" placeholder="Name / company" value="${esc(c.name||'')}" required></div>
+  <div class="field wide"><input name="${prefix}address" placeholder="Address" value="${esc(c.address||'')}"></div>
+  <div class="field"><input name="${prefix}phone" placeholder="Phone" value="${esc(c.phone||'')}"></div>
+  <div class="field"><input type="email" name="${prefix}email" placeholder="Email" value="${esc(c.email||'')}"></div>
+  <div class="field"><input name="${prefix}afm" placeholder="VAT number" value="${esc(c.afm||'')}"></div>
+  <div class="field"><input name="${prefix}doy" list="dlTaxOffices" placeholder="Tax office — start typing…" value="${esc(c.doy||'')}"></div>`;
 
 function clientForm(id){
   const c = id ? Store.client(id) : null;
@@ -722,16 +718,14 @@ function partnerForm(id){
   modal(p?`Edit ${p.name}`:'New partner',
     p?'Update this partner record.':'Register a subcontractor, supplier, or other partner.', `
     <form id="f" class="fgrid">
-      <div class="field wide"><span class="lbl">Name / company</span><input name="name" value="${esc(p?.name||'')}" required></div>
+      <div class="field wide"><input name="name" placeholder="Name / company" value="${esc(p?.name||'')}" required></div>
       <div class="field"><span class="lbl">Category</span><select name="category">
         ${opts(['Subcontractor','Supplier','Other'], p?.category)}</select></div>
-      <div class="field"><span class="lbl">Address</span><input name="address" value="${esc(p?.address||'')}"></div>
-      <div class="field"><span class="lbl">Phone</span><input name="phone" value="${esc(p?.phone||'')}"></div>
-      <div class="field"><span class="lbl">Email</span><input type="email" name="email" value="${esc(p?.email||'')}"></div>
-      <div class="field"><span class="lbl">VAT number</span><input name="afm" value="${esc(p?.afm||'')}"></div>
-      <div class="field"><span class="lbl">Tax office</span>
-        <input name="doy" list="dlTaxOffices" value="${esc(p?.doy||'')}" placeholder="Start typing…">
-        <span class="hint">Pick a known office or type a new one to add it.</span></div>
+      <div class="field"><input name="address" placeholder="Address" value="${esc(p?.address||'')}"></div>
+      <div class="field"><input name="phone" placeholder="Phone" value="${esc(p?.phone||'')}"></div>
+      <div class="field"><input type="email" name="email" placeholder="Email" value="${esc(p?.email||'')}"></div>
+      <div class="field"><input name="afm" placeholder="VAT number" value="${esc(p?.afm||'')}"></div>
+      <div class="field"><input name="doy" list="dlTaxOffices" placeholder="Tax office — start typing…" value="${esc(p?.doy||'')}"></div>
       <div class="actions">
         <button type="button" class="btn" onclick="${p?`showPartner('${p.id}')`:'closeModal()'}">Cancel</button>
         <button class="btn btn-primary">${p?'Save changes':'Save partner'}</button></div>
@@ -753,15 +747,13 @@ function projectForm(id){
     p?`Update this ${t.j}. Duration is calculated from the period.`
      :`Every ${t.j} belongs to one client. Duration is calculated from the period.`, `
     <form id="f" class="fgrid">
-      <div class="field wide"><span class="lbl">${esc(t.J)} title</span>
-        <input name="title" value="${esc(p?.title||'')}" required></div>
+      <div class="field wide"><input name="title" placeholder="${esc(t.J)} title" value="${esc(p?.title||'')}" required></div>
 
       <div class="field wide"><span class="lbl">Client</span>
         <select name="employerId" id="clientSel" onchange="toggleInlineClient()">
           ${clientList.map(c=>`<option value="${c.id}"${p?.employerId===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}
           <option value="__new"${clientList.length?'':' selected'}>+ Create a new client…</option>
-        </select>
-        <span class="hint">Not on the list? Choose “Create a new client” to add one without leaving this form.</span></div>
+        </select></div>
 
       <div class="inline-new" id="inlineClient" style="display:none">
         <div class="hd"><span class="lbl">New client</span>
@@ -769,9 +761,7 @@ function projectForm(id){
         ${clientFieldsHTML({}, 'nc_')}
       </div>
 
-      <div class="field wide"><span class="lbl">Location</span>
-        <input name="location" list="dlLocations" value="${esc(p?.location||'')}" placeholder="Start typing…">
-        <span class="hint">Pick a known location or type a new one — it is remembered and offered next time.</span></div>
+      <div class="field wide"><input name="location" list="dlLocations" placeholder="Location — start typing…" value="${esc(p?.location||'')}"></div>
 
       <div class="field wide"><span class="lbl">Period</span>
         <div class="duo">
@@ -779,7 +769,7 @@ function projectForm(id){
           <div><span class="sub">Last month</span>${monthPicker('pEnd','periodEnd',p?.periodEnd)}</div>
         </div>
         <div class="readout" id="periodOut">
-          <span class="lbl">Duration</span><span class="v soft" id="periodHint">—</span></div></div>
+          <span class="v soft" id="periodHint">—</span></div></div>
 
       <div class="field wide"><span class="lbl">Contracted value</span>
         <div class="duo">
@@ -791,7 +781,7 @@ function projectForm(id){
               value="${p?Number(p.agreedCash||0):0}" oninput="syncRevenue()"></label>
         </div>
         <div class="readout">
-          <span class="lbl">Contracted revenue</span><span class="v" id="revTot">€0.00</span></div></div>
+          <span class="v" id="revTot">€0.00</span></div></div>
 
       <div class="actions">
         <button type="button" class="btn" onclick="${p?`showProject('${p.id}')`:'closeModal()'}">Cancel</button>
@@ -947,12 +937,9 @@ function commitmentForm(id){
     <form id="f" class="fgrid">
       <div class="field wide"><span class="lbl">Partner</span><select name="partnerId">
         ${Store.partners().map(x=>`<option value="${x.id}"${c?.partnerId===x.id?' selected':''}>${esc(x.name)} — ${esc(x.category)}</option>`).join('')}</select></div>
-      <div class="field"><span class="lbl">Type</span><select name="type">${opts(['Subcontract','Purchase Order','Other'], c?.type)}</select>
-        <span class="hint">Subcontract for work, purchase order for materials.</span></div>
-      <div class="field"><span class="lbl">Agreed value</span>
-        <input type="number" step="0.01" min="0" name="agreedAmount" value="${c?Number(c.agreedAmount||0):0}" required></div>
-      <div class="field wide"><span class="lbl">Scope</span>
-        <input name="scope" value="${esc(c?.scope||'')}" placeholder="e.g. Ready-mix concrete, blocks A–C"></div>
+      <div class="field"><span class="lbl">Type</span><select name="type">${opts(['Subcontract','Purchase Order','Other'], c?.type)}</select></div>
+      <div class="field"><input type="number" step="0.01" min="0" name="agreedAmount" placeholder="Agreed value" value="${c?Number(c.agreedAmount||0):''}" required></div>
+      <div class="field wide"><input name="scope" placeholder="Scope — e.g. Ready-mix concrete, blocks A–C" value="${esc(c?.scope||'')}"></div>
       <div class="field"><span class="lbl">Start date</span>
         <input type="date" name="startDate" value="${esc(c?.startDate||'')}"></div>
       <div class="note">${c
@@ -983,12 +970,11 @@ function entryForm(kind, ledgerId, entryId){
     <form id="f" class="fgrid">
       <div class="field"><span class="lbl">Date</span>
         <input type="date" name="date" value="${esc(e0?.date||'')}" required></div>
-      <div class="field"><span class="lbl">Description</span>
-        <input name="reason" value="${esc(e0?.reason||'')}" required></div>
-      <div class="field"><span class="lbl">Invoice debit</span><input type="number" step="0.01" name="invoiceDebit" value="${amt('invoiceDebit')}"></div>
-      <div class="field"><span class="lbl">Invoice credit</span><input type="number" step="0.01" name="invoiceCredit" value="${amt('invoiceCredit')}"></div>
-      <div class="field"><span class="lbl">Cash debit</span><input type="number" step="0.01" name="cashDebit" value="${amt('cashDebit')}"></div>
-      <div class="field"><span class="lbl">Cash credit</span><input type="number" step="0.01" name="cashCredit" value="${amt('cashCredit')}"></div>
+      <div class="field"><input name="reason" placeholder="Description" value="${esc(e0?.reason||'')}" required></div>
+      <div class="field"><input type="number" step="0.01" name="invoiceDebit" placeholder="Invoice debit" value="${amt('invoiceDebit')||''}"></div>
+      <div class="field"><input type="number" step="0.01" name="invoiceCredit" placeholder="Invoice credit" value="${amt('invoiceCredit')||''}"></div>
+      <div class="field"><input type="number" step="0.01" name="cashDebit" placeholder="Cash debit" value="${amt('cashDebit')||''}"></div>
+      <div class="field"><input type="number" step="0.01" name="cashCredit" placeholder="Cash credit" value="${amt('cashCredit')||''}"></div>
       ${e0?'<div class="note">Every balance this entry feeds is recalculated from the new figures.</div>':''}
       <div class="actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button>
         <button class="btn btn-primary">${e0?'Save changes':'Record entry'}</button></div>

@@ -198,6 +198,7 @@ td.r,td .num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
   border-radius:2px;background:var(--surface-2);font-size:13px;font-family:inherit}
 .field input[type="date"]{font-family:var(--font-mono);font-variant-numeric:tabular-nums;height:36px}
 .field input[type="number"]{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.field input::placeholder{color:var(--muted);opacity:.75}
 
 /* ---- month picker (custom: type="month" has no picker in Firefox or Safari) ---- */
 .mpick{position:relative;min-width:0}
