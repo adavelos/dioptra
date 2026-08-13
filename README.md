@@ -185,8 +185,31 @@ npm run build    # installer under src-tauri/target/release/bundle/
 ```
 
 `app/index.html` also opens directly in a browser, with localStorage standing in
-for SQLite. Use it for layout work — it saves a compile cycle and it is how the
-seed data is produced.
+for SQLite. Use it for layout work — it saves a compile cycle. The browser path
+is always DEV; it has no shipped form.
+
+### DEV and PROD
+
+The build profile is the switch, and it is the only switch. `npm run dev`
+compiles a debug binary and is DEV; `npm run build` is PROD. There is no flag,
+no environment variable and no setting, so a binary in a client's hands cannot
+be argued into DEV by whoever is running it.
+
+A DEV build carries a tools row at the foot of the left rail: theme, export,
+import, **load sample data**, and **clear this workspace**. A PROD build has
+none of it — the rail ends at the Έργα / Υπηρεσίες switch, and the app opens
+empty on a fresh install rather than seeded.
+
+The row not rendering is not the protection. Every command stays callable from
+the webview console in a release build too, so `reset_workspace` and
+`import_workspace` check the profile themselves through `dev_only()` in
+`commands.rs` and refuse in PROD. Any future command that can destroy or
+replace records needs the same guard; read-only ones like `db_path` and
+`backup_database` do not, being the safety net rather than the hazard.
+
+Sample data is a workspace `store.js` builds and returns — it is not installed
+in place. The tools button feeds it through the same import path an exported
+file takes, so the desktop build writes it to SQLite like any other data.
 
 ### Where the data lives
 
@@ -210,11 +233,12 @@ through it. `user_version` tracks how far a database has come.
 
 **Done.** Schema, migrations, all backend commands (including the edit and
 delete paths the interface does not expose yet), error mapping, backup, the
-persistence bridge, and a complete browser prototype.
+persistence bridge, a complete browser prototype, and the DEV/PROD split.
 
 **In progress.** Migrating `app.js` mutation call sites to `await`. Most run
 through the `attempt()` helper at `app.js:72`, which makes this far smaller than
-it looks — see AGENTS.md.
+it looks — see AGENTS.md. `Persistence.init()` is now called at boot, so writes
+do reach SQLite; the call sites that still do not `await` render a repaint early.
 
 **Not started.** Edit and delete in the interface, importing the real books,
 PDF and Excel export of ledgers, rolling backups, a signed installer,
