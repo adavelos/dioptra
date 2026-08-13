@@ -1,0 +1,674 @@
+{
+  "mode": "erga",
+  "clients": [
+    {
+      "id": "cli_1",
+      "name": "Papadopoulos Bros General Partnership",
+      "address": "Kifisias Ave 34, Chalandri, Athens",
+      "phone": "+30 210 682 4100",
+      "email": "accounts@papadopoulos-bros.gr",
+      "afm": "099 999 999",
+      "doy": "Athens Corporate"
+    },
+    {
+      "id": "cli_2",
+      "name": "Ioannis Dimitriou",
+      "address": "Marathonos 12, Rafina, Attica",
+      "phone": "+30 694 400 2210",
+      "email": "i.dimitriou@example.gr",
+      "afm": "122 222 222",
+      "doy": "Pallini"
+    },
+    {
+      "id": "cli_3",
+      "name": "Aegean Hotels S.A.",
+      "address": "Vouliagmenis Ave 210, Glyfada",
+      "phone": "+30 210 894 7700",
+      "email": "projects@aegeanhotels.gr",
+      "afm": "800 123 456",
+      "doy": "Athens Corporate"
+    },
+    {
+      "id": "cli_4",
+      "name": "Ktima Nemea Winery",
+      "address": "Nemea, Corinthia",
+      "phone": "+30 274 602 3400",
+      "email": "ops@ktimanemea.gr",
+      "afm": "094 556 771",
+      "doy": "Corinth"
+    }
+  ],
+  "projects": [
+    {
+      "id": "prj_5",
+      "code": "PRJ-001",
+      "title": "Apartment Block Renovation",
+      "employerId": "cli_1",
+      "location": "Chalandri, Athens",
+      "periodStart": "2026-01",
+      "periodEnd": "2026-08",
+      "agreedInvoice": 85000,
+      "agreedCash": 12000
+    },
+    {
+      "id": "prj_6",
+      "code": "PRJ-002",
+      "title": "Detached House Construction",
+      "employerId": "cli_2",
+      "location": "Rafina, Attica",
+      "periodStart": "2026-06",
+      "periodEnd": "2027-05",
+      "agreedInvoice": 145000,
+      "agreedCash": 18000
+    },
+    {
+      "id": "prj_7",
+      "code": "PRJ-003",
+      "title": "Hotel Wing Refurbishment",
+      "employerId": "cli_3",
+      "location": "Vouliagmeni",
+      "periodStart": "2026-02",
+      "periodEnd": "2026-07",
+      "agreedInvoice": 210000,
+      "agreedCash": 0
+    },
+    {
+      "id": "prj_8",
+      "code": "PRJ-004",
+      "title": "Underground Parking Structure",
+      "employerId": "cli_1",
+      "location": "Marousi, Athens",
+      "periodStart": "2027-01",
+      "periodEnd": "2027-10",
+      "agreedInvoice": 96000,
+      "agreedCash": 8000
+    },
+    {
+      "id": "prj_9",
+      "code": "PRJ-005",
+      "title": "Winery Storage Hall",
+      "employerId": "cli_4",
+      "location": "Nemea, Corinthia",
+      "periodStart": "2026-04",
+      "periodEnd": "2026-08",
+      "agreedInvoice": 64000,
+      "agreedCash": 6000
+    }
+  ],
+  "partners": [
+    {
+      "id": "par_10",
+      "name": "Betonex Concrete Supplies",
+      "category": "Supplier",
+      "address": "Aspropyrgos",
+      "phone": "+30 210 555 1000",
+      "email": "sales@betonex.gr",
+      "afm": "094 111 222",
+      "doy": "Elefsina"
+    },
+    {
+      "id": "par_11",
+      "name": "K. Nikolaou Masonry",
+      "category": "Subcontractor",
+      "address": "Acharnes",
+      "phone": "+30 697 100 2000",
+      "email": "nikolaou@example.gr",
+      "afm": "045 222 333",
+      "doy": "Acharnon"
+    },
+    {
+      "id": "par_12",
+      "name": "Voltis Electrical",
+      "category": "Subcontractor",
+      "address": "Peristeri",
+      "phone": "+30 210 577 3000",
+      "email": "info@voltis.gr",
+      "afm": "099 333 444",
+      "doy": "Peristeriou"
+    },
+    {
+      "id": "par_13",
+      "name": "Attica Site Logistics",
+      "category": "Other",
+      "address": "Piraeus",
+      "phone": "+30 210 422 4000",
+      "email": "ops@atticalogistics.gr",
+      "afm": "800 555 666",
+      "doy": "Piraeus"
+    },
+    {
+      "id": "par_14",
+      "name": "Hydroplan Mechanical",
+      "category": "Subcontractor",
+      "address": "Nea Ionia",
+      "phone": "+30 210 271 5500",
+      "email": "contracts@hydroplan.gr",
+      "afm": "046 778 991",
+      "doy": "Nea Ionia"
+    }
+  ],
+  "commitments": [
+    {
+      "id": "cmt_15",
+      "code": "CMT-001",
+      "projectId": "prj_5",
+      "employerId": "cli_1",
+      "partnerId": "par_10",
+      "type": "Purchase Order",
+      "scope": "Ready-mix concrete, blocks A–C",
+      "agreedAmount": 26000,
+      "startDate": "2026-03-01"
+    },
+    {
+      "id": "cmt_16",
+      "code": "CMT-002",
+      "projectId": "prj_5",
+      "employerId": "cli_1",
+      "partnerId": "par_10",
+      "type": "Purchase Order",
+      "scope": "Reinforcement steel, second delivery",
+      "agreedAmount": 11500,
+      "startDate": "2026-05-14"
+    },
+    {
+      "id": "cmt_17",
+      "code": "CMT-003",
+      "projectId": "prj_5",
+      "employerId": "cli_1",
+      "partnerId": "par_11",
+      "type": "Subcontract",
+      "scope": "Masonry and rendering, block A",
+      "agreedAmount": 22000,
+      "startDate": "2026-04-02"
+    },
+    {
+      "id": "cmt_18",
+      "code": "CMT-004",
+      "projectId": "prj_6",
+      "employerId": "cli_2",
+      "partnerId": "par_12",
+      "type": "Subcontract",
+      "scope": "Electrical rough-in and fit-out",
+      "agreedAmount": 31000,
+      "startDate": "2026-08-20"
+    },
+    {
+      "id": "cmt_19",
+      "code": "CMT-005",
+      "projectId": "prj_6",
+      "employerId": "cli_2",
+      "partnerId": "par_11",
+      "type": "Subcontract",
+      "scope": "External masonry",
+      "agreedAmount": 38000,
+      "startDate": "2026-06-10"
+    },
+    {
+      "id": "cmt_20",
+      "code": "CMT-006",
+      "projectId": "prj_6",
+      "employerId": "cli_2",
+      "partnerId": "par_14",
+      "type": "Subcontract",
+      "scope": "Plumbing and heating",
+      "agreedAmount": 27500,
+      "startDate": "2026-09-01"
+    },
+    {
+      "id": "cmt_21",
+      "code": "CMT-007",
+      "projectId": "prj_7",
+      "employerId": "cli_3",
+      "partnerId": "par_13",
+      "type": "Other",
+      "scope": "Site logistics and waste, 6 months",
+      "agreedAmount": 19000,
+      "startDate": "2026-02-10"
+    },
+    {
+      "id": "cmt_22",
+      "code": "CMT-008",
+      "projectId": "prj_7",
+      "employerId": "cli_3",
+      "partnerId": "par_14",
+      "type": "Subcontract",
+      "scope": "HVAC replacement, east wing",
+      "agreedAmount": 74000,
+      "startDate": "2026-03-15"
+    },
+    {
+      "id": "cmt_23",
+      "code": "CMT-009",
+      "projectId": "prj_7",
+      "employerId": "cli_3",
+      "partnerId": "par_12",
+      "type": "Subcontract",
+      "scope": "Lighting and low-voltage",
+      "agreedAmount": 52000,
+      "startDate": "2026-04-05"
+    },
+    {
+      "id": "cmt_24",
+      "code": "CMT-010",
+      "projectId": "prj_8",
+      "employerId": "cli_1",
+      "partnerId": "par_10",
+      "type": "Purchase Order",
+      "scope": "Structural concrete package",
+      "agreedAmount": 58000,
+      "startDate": "2027-01-15"
+    },
+    {
+      "id": "cmt_25",
+      "code": "CMT-011",
+      "projectId": "prj_9",
+      "employerId": "cli_4",
+      "partnerId": "par_11",
+      "type": "Subcontract",
+      "scope": "Shell and cladding",
+      "agreedAmount": 41000,
+      "startDate": "2026-05-02"
+    }
+  ],
+  "clientLedgers": [
+    {
+      "id": "cled_61",
+      "code": "CL-001",
+      "employerId": "cli_1",
+      "projectId": "prj_5",
+      "entries": [
+        {
+          "id": "ent_57",
+          "date": "2026-03-15",
+          "reason": "Foundation works progress claim",
+          "invoiceDebit": 28000,
+          "invoiceCredit": 0,
+          "cashDebit": 4000,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_58",
+          "date": "2026-04-10",
+          "reason": "1st client instalment",
+          "invoiceDebit": 0,
+          "invoiceCredit": 25000,
+          "cashDebit": 0,
+          "cashCredit": 4000
+        },
+        {
+          "id": "ent_59",
+          "date": "2026-06-20",
+          "reason": "Frame structure progress claim",
+          "invoiceDebit": 31000,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_60",
+          "date": "2026-07-05",
+          "reason": "2nd client instalment",
+          "invoiceDebit": 0,
+          "invoiceCredit": 20000,
+          "cashDebit": 0,
+          "cashCredit": 3000
+        }
+      ]
+    },
+    {
+      "id": "cled_65",
+      "code": "CL-002",
+      "employerId": "cli_2",
+      "projectId": "prj_6",
+      "entries": [
+        {
+          "id": "ent_62",
+          "date": "2026-05-02",
+          "reason": "Contract advance",
+          "invoiceDebit": 0,
+          "invoiceCredit": 30000,
+          "cashDebit": 0,
+          "cashCredit": 6000
+        },
+        {
+          "id": "ent_63",
+          "date": "2026-08-18",
+          "reason": "Masonry progress claim",
+          "invoiceDebit": 42000,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_64",
+          "date": "2026-10-30",
+          "reason": "3rd client instalment",
+          "invoiceDebit": 0,
+          "invoiceCredit": 35000,
+          "cashDebit": 0,
+          "cashCredit": 4000
+        }
+      ]
+    },
+    {
+      "id": "cled_69",
+      "code": "CL-003",
+      "employerId": "cli_3",
+      "projectId": "prj_7",
+      "entries": [
+        {
+          "id": "ent_66",
+          "date": "2026-02-01",
+          "reason": "Mobilisation invoice",
+          "invoiceDebit": 45000,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_67",
+          "date": "2026-03-28",
+          "reason": "1st client instalment",
+          "invoiceDebit": 0,
+          "invoiceCredit": 45000,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_68",
+          "date": "2026-06-15",
+          "reason": "Fit-out progress claim",
+          "invoiceDebit": 68000,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "cled_72",
+      "code": "CL-004",
+      "employerId": "cli_4",
+      "projectId": "prj_9",
+      "entries": [
+        {
+          "id": "ent_70",
+          "date": "2026-05-20",
+          "reason": "Shell progress claim",
+          "invoiceDebit": 24000,
+          "invoiceCredit": 0,
+          "cashDebit": 3000,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_71",
+          "date": "2026-07-12",
+          "reason": "1st client instalment",
+          "invoiceDebit": 0,
+          "invoiceCredit": 24000,
+          "cashDebit": 0,
+          "cashCredit": 3000
+        }
+      ]
+    }
+  ],
+  "partnerLedgers": [
+    {
+      "id": "pled_29",
+      "code": "PL-001",
+      "commitmentId": "cmt_15",
+      "entries": [
+        {
+          "id": "ent_26",
+          "date": "2026-03-20",
+          "reason": "Concrete delivery, block A",
+          "invoiceDebit": 0,
+          "invoiceCredit": 14500,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_27",
+          "date": "2026-04-25",
+          "reason": "Partial settlement",
+          "invoiceDebit": 12000,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_28",
+          "date": "2026-06-12",
+          "reason": "Concrete delivery, block B",
+          "invoiceDebit": 0,
+          "invoiceCredit": 9800,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "pled_31",
+      "code": "PL-002",
+      "commitmentId": "cmt_16",
+      "entries": [
+        {
+          "id": "ent_30",
+          "date": "2026-05-28",
+          "reason": "Rebar delivery",
+          "invoiceDebit": 0,
+          "invoiceCredit": 11500,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "pled_35",
+      "code": "PL-003",
+      "commitmentId": "cmt_17",
+      "entries": [
+        {
+          "id": "ent_32",
+          "date": "2026-05-08",
+          "reason": "Masonry, block A — stage 1",
+          "invoiceDebit": 0,
+          "invoiceCredit": 12000,
+          "cashDebit": 0,
+          "cashCredit": 2500
+        },
+        {
+          "id": "ent_33",
+          "date": "2026-06-30",
+          "reason": "Payment on account",
+          "invoiceDebit": 9000,
+          "invoiceCredit": 0,
+          "cashDebit": 2500,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_34",
+          "date": "2026-08-14",
+          "reason": "Masonry, block A — stage 2",
+          "invoiceDebit": 0,
+          "invoiceCredit": 10000,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "pled_38",
+      "code": "PL-004",
+      "commitmentId": "cmt_18",
+      "entries": [
+        {
+          "id": "ent_36",
+          "date": "2026-09-14",
+          "reason": "Electrical rough-in",
+          "invoiceDebit": 0,
+          "invoiceCredit": 22000,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_37",
+          "date": "2026-11-02",
+          "reason": "Payment on account",
+          "invoiceDebit": 14000,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "pled_41",
+      "code": "PL-005",
+      "commitmentId": "cmt_19",
+      "entries": [
+        {
+          "id": "ent_39",
+          "date": "2026-07-18",
+          "reason": "External masonry — stage 1",
+          "invoiceDebit": 0,
+          "invoiceCredit": 20000,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_40",
+          "date": "2026-09-22",
+          "reason": "Payment on account",
+          "invoiceDebit": 20000,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "pled_43",
+      "code": "PL-006",
+      "commitmentId": "cmt_20",
+      "entries": [
+        {
+          "id": "ent_42",
+          "date": "2026-10-05",
+          "reason": "Plumbing first fix",
+          "invoiceDebit": 0,
+          "invoiceCredit": 13000,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "pled_47",
+      "code": "PL-007",
+      "commitmentId": "cmt_21",
+      "entries": [
+        {
+          "id": "ent_44",
+          "date": "2026-02-20",
+          "reason": "Site logistics — February",
+          "invoiceDebit": 0,
+          "invoiceCredit": 6400,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_45",
+          "date": "2026-03-25",
+          "reason": "Settled in full",
+          "invoiceDebit": 6400,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_46",
+          "date": "2026-04-22",
+          "reason": "Site logistics — March",
+          "invoiceDebit": 0,
+          "invoiceCredit": 6100,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "pled_50",
+      "code": "PL-008",
+      "commitmentId": "cmt_22",
+      "entries": [
+        {
+          "id": "ent_48",
+          "date": "2026-04-10",
+          "reason": "HVAC plant procurement",
+          "invoiceDebit": 0,
+          "invoiceCredit": 44000,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_49",
+          "date": "2026-06-01",
+          "reason": "Payment on account",
+          "invoiceDebit": 30000,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "pled_52",
+      "code": "PL-009",
+      "commitmentId": "cmt_23",
+      "entries": [
+        {
+          "id": "ent_51",
+          "date": "2026-05-20",
+          "reason": "Lighting first fix",
+          "invoiceDebit": 0,
+          "invoiceCredit": 18000,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "pled_53",
+      "code": "PL-010",
+      "commitmentId": "cmt_24",
+      "entries": []
+    },
+    {
+      "id": "pled_56",
+      "code": "PL-011",
+      "commitmentId": "cmt_25",
+      "entries": [
+        {
+          "id": "ent_54",
+          "date": "2026-06-15",
+          "reason": "Shell erection — stage 1",
+          "invoiceDebit": 0,
+          "invoiceCredit": 16000,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_55",
+          "date": "2026-07-30",
+          "reason": "Payment on account",
+          "invoiceDebit": 16000,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    }
+  ],
+  "seq": 73
+}

@@ -1,28 +1,17 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   harness.mjs — loading store.js into Node without changing it
+   harness.mjs — shared fixtures for the store.js unit suite
    ══════════════════════════════════════════════════════════════════════════
 
-   store.js is an IIFE assigning a global `const Store`, written for a <script>
-   tag: no exports, nothing Node can import. It is also entirely free of DOM —
-   no document, no window, no localStorage — so the only thing missing is a
-   way in.
-
-   `new Function` is that way. The source is evaluated in its own scope and the
-   appended `return` hands back the object the IIFE built. store.js is never
-   read as a module and never edited to suit the tests, which is the point:
-   these tests exercise the file that ships.
-
-   Each call re-evaluates, so every test gets its own WORKSPACES. Store holds
-   module-level state, and sharing one instance would leak a client created in
-   one test into the counts of the next.
+   `freshStore` comes from ../baseline/loader.mjs — the one way store.js is
+   evaluated in Node, shared with the baseline generator so unit and UI tests
+   build and read the same workspace. Everything here builds small fixtures on
+   top of it and holds the money-comparison tolerance.
    ══════════════════════════════════════════════════════════════════════════ */
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { freshStore } from '../baseline/loader.mjs';
 
-const SRC = readFileSync(new URL('../app/store.js', import.meta.url), 'utf8');
-
-export const freshStore = () => new Function(`${SRC}\nreturn Store;`)();
+export { freshStore };
 
 /* ── money ──────────────────────────────────────────────────────────────
    AGENTS.md: never compare monetary values for equality after arithmetic in

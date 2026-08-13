@@ -124,23 +124,43 @@ follow from it:
 
 ## Testing a change
 
-There is no test suite yet. Until there is:
+Two suites, one command. `npm test` runs both in sequence — the unit suite
+first, because it is the fast guard, then the browser suite. First-time setup:
+`npx playwright install chromium`.
 
-- **Layout and rendering:** open `app/index.html` in a browser. localStorage
-  stands in for SQLite, and the ⛁ tool loads sample data. No compile needed.
-- **Anything touching the backend:** `npm run dev`. There is no shortcut; the
-  browser path does not exercise a single line of Rust.
-- **Schema changes:** run against a database that already has data in it.
+- **`npm run test:unit`** — `node --test "tests/unit/*.test.mjs"`. Runs
+  `store.js` in isolation: the calculations, the invariants, the workspace
+  API, and the shared baseline.
+- **`npm run test:ui`** — Playwright, `tests/ui/*.spec.mjs`. Opens the real
+  `app/index.html` in headless Chromium with localStorage standing in for
+  SQLite. This is the only path that exercises the async write-through and
+  every render in `app.js`. It proves nothing about Rust.
 
-Never claim a backend change works without having run `npm run dev`.
+File names own the runner: `*.test.mjs` is unit, `*.spec.mjs` is UI, and
+`node --test` never matches the UI files.
+
+The two suites share one source of truth. `tests/baseline/` holds the
+checked-in workspaces — `Store.sample('erga')` and `Store.sample('ypiresies')`
+serialized — plus `expected.mjs`, the pinned figures both suites assert
+against. Regenerate with `node tests/baseline/gen.mjs`; never hand-edit a
+fixture. A drift guard in `baseline.test.mjs` fails the run if a fixture is
+not a fresh generation of the current model, so the baseline cannot go stale
+silently. UI expectations are derived from `expected.mjs` through the same
+Intl calls `app.js` makes, so a locale change updates every spec in one place.
+
+What the browser path cannot cover, `npm run dev` must: a change touching the
+Rust commands or the schema is not tested until the real app has run against a
+real database that already has data in it. Never claim a backend change works
+without `npm run dev`.
 
 ---
 
 ## Environment
 
-Source is edited in WSL; **builds and tests run on Windows.** Rust compiles
-against WebView2 and MSVC — it will not build under WSL, and the Linux WebKit
-webview behaves differently besides.
+Source is edited in WSL, and so is every test under `npm test` — neither
+suite touches the Rust toolchain. **Rust builds and `npm run dev` run on
+Windows.** Rust compiles against WebView2 and MSVC — it will not build under
+WSL, and the Linux WebKit webview behaves differently besides.
 
 Do not run `cargo` or `npm run dev` from WSL against a shared directory. Both
 toolchains would share `src-tauri/target/`, mixing Linux and MSVC artifacts and

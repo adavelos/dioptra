@@ -1,0 +1,145 @@
+{
+  "mode": "ypiresies",
+  "clients": [
+    {
+      "id": "cli_1",
+      "name": "Hellenic Retail Group",
+      "address": "Syngrou Ave 45, Athens",
+      "phone": "+30 210 900 1000",
+      "email": "finance@hrg.gr",
+      "afm": "800 777 888",
+      "doy": "Athens Corporate"
+    },
+    {
+      "id": "cli_2",
+      "name": "Maria Georgiou",
+      "address": "Tsimiski 60, Thessaloniki",
+      "phone": "+30 698 200 3000",
+      "email": "m.georgiou@example.gr",
+      "afm": "133 444 555",
+      "doy": "Thessaloniki A"
+    }
+  ],
+  "projects": [
+    {
+      "id": "prj_3",
+      "code": "SRV-001",
+      "title": "Building Permit Documentation",
+      "employerId": "cli_1",
+      "location": "Athens",
+      "periodStart": "2026-01",
+      "periodEnd": "2026-03",
+      "agreedInvoice": 18000,
+      "agreedCash": 0
+    },
+    {
+      "id": "prj_4",
+      "code": "SRV-002",
+      "title": "Structural Assessment Study",
+      "employerId": "cli_2",
+      "location": "Thessaloniki",
+      "periodStart": "2026-04",
+      "periodEnd": "2026-05",
+      "agreedInvoice": 6500,
+      "agreedCash": 1500
+    }
+  ],
+  "partners": [
+    {
+      "id": "par_5",
+      "name": "Geoscan Surveying",
+      "category": "Subcontractor",
+      "address": "Athens",
+      "phone": "+30 210 300 4000",
+      "email": "info@geoscan.gr",
+      "afm": "099 888 777",
+      "doy": "Athens A"
+    }
+  ],
+  "commitments": [
+    {
+      "id": "cmt_6",
+      "code": "CMT-001",
+      "projectId": "prj_3",
+      "employerId": "cli_1",
+      "partnerId": "par_5",
+      "type": "Subcontract",
+      "scope": "Topographic survey and site plans",
+      "agreedAmount": 3200,
+      "startDate": "2026-01-28"
+    }
+  ],
+  "clientLedgers": [
+    {
+      "id": "cled_11",
+      "code": "CL-001",
+      "employerId": "cli_1",
+      "projectId": "prj_3",
+      "entries": [
+        {
+          "id": "ent_9",
+          "date": "2026-01-20",
+          "reason": "Phase 1 fee invoice",
+          "invoiceDebit": 9000,
+          "invoiceCredit": 0,
+          "cashDebit": 0,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_10",
+          "date": "2026-02-28",
+          "reason": "1st client payment",
+          "invoiceDebit": 0,
+          "invoiceCredit": 9000,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    },
+    {
+      "id": "cled_14",
+      "code": "CL-002",
+      "employerId": "cli_2",
+      "projectId": "prj_4",
+      "entries": [
+        {
+          "id": "ent_12",
+          "date": "2026-04-05",
+          "reason": "Study fee invoice",
+          "invoiceDebit": 6500,
+          "invoiceCredit": 0,
+          "cashDebit": 1500,
+          "cashCredit": 0
+        },
+        {
+          "id": "ent_13",
+          "date": "2026-05-12",
+          "reason": "Client payment",
+          "invoiceDebit": 0,
+          "invoiceCredit": 4000,
+          "cashDebit": 0,
+          "cashCredit": 1500
+        }
+      ]
+    }
+  ],
+  "partnerLedgers": [
+    {
+      "id": "pled_8",
+      "code": "PL-001",
+      "commitmentId": "cmt_6",
+      "entries": [
+        {
+          "id": "ent_7",
+          "date": "2026-02-02",
+          "reason": "Topographic survey",
+          "invoiceDebit": 0,
+          "invoiceCredit": 2800,
+          "cashDebit": 0,
+          "cashCredit": 0
+        }
+      ]
+    }
+  ],
+  "seq": 15
+}
