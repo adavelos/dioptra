@@ -730,3 +730,422 @@ pub fn backup_database(db: State<Db>, dest: String) -> Result<String> {
     db::backup_to(&conn, &path)?;
     Ok(dest)
 }
+
+// ── tests ────────────────────────────────────────────────────────────────
+//
+// The commands above take a Tauri `State`, which cannot be built outside a
+// running app, so they are not reachable from here. What is reachable is
+// everything beneath them: the schema, the read path, the validation helpers
+// and the wire format. Rows go in through SQL for the same reason.
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One of everything, in `erga`. Cents in the columns, as the schema
+    /// stores them: 210 000 € of revenue, a 74 000 € commitment.
+    fn workspace() -> Connection {
+        let conn = db::open_memory().unwrap();
+        conn.execute_batch(
+            "INSERT INTO client(id, mode, name, afm)
+               VALUES ('cli_1','erga','Aegean Hotels S.A.','800 123 456');
+             INSERT INTO partner(id, mode, name, category)
+               VALUES ('par_1','erga','Hydroplan Mechanical','Subcontractor');
+             INSERT INTO project(id, mode, code, employer_id, title, location,
+                                 period_start, period_end,
+                                 agreed_invoice_cents, agreed_cash_cents)
+               VALUES ('prj_1','erga','PRJ-001','cli_1','Hotel Wing Refurbishment',
+                       'Vouliagmeni','2026-02','2026-07', 21000000, 0);
+             INSERT INTO commitment(id, mode, code, project_id, employer_id, partner_id,
+                                    type, scope, start_date, agreed_amount_cents)
+               VALUES ('cmt_1','erga','CMT-001','prj_1','cli_1','par_1',
+                       'Subcontract','HVAC replacement, east wing','2026-03-15', 7400000);
+             INSERT INTO ledger(id, mode, kind, code, project_id, employer_id)
+               VALUES ('cled_1','erga','client','CL-001','prj_1','cli_1');
+             INSERT INTO ledger(id, mode, kind, code, commitment_id, project_id, employer_id)
+               VALUES ('pled_1','erga','partner','PL-001','cmt_1','prj_1','cli_1');",
+        )
+        .unwrap();
+        conn
+    }
+
+    fn project(title: &str, employer_id: &str) -> Project {
+        Project {
+            id: String::new(),
+            code: String::new(),
+            employer_id: employer_id.to_string(),
+            title: title.to_string(),
+            location: None,
+            period_start: None,
+            period_end: None,
+            agreed_invoice: 0.0,
+            agreed_cash: 0.0,
+            notes: None,
+        }
+    }
+
+    // ── guards ───────────────────────────────────────────────────────────
+
+    #[test]
+    fn only_the_two_workspaces_are_accepted() {
+        assert!(check_mode("erga").is_ok());
+        assert!(check_mode("ypiresies").is_ok());
+        for bad in ["", "ERGA", "erga ", "both", "'; DROP TABLE client; --"] {
+            assert_eq!(
+                check_mode(bad).unwrap_err().0,
+                "Unknown workspace.",
+                "accepted {bad:?} as a workspace"
+            );
+        }
+    }
+
+    #[test]
+    fn required_trims_and_refuses_blanks() {
+        assert_eq!(
+            required("  Aegean Hotels  ", "unused").unwrap(),
+            "Aegean Hotels"
+        );
+        for blank in ["", "   ", "\t\n"] {
+            assert_eq!(
+                required(blank, "A client needs a name.").unwrap_err().0,
+                "A client needs a name."
+            );
+        }
+    }
+
+    /// The build profile is the only switch. `cargo test` is a debug build, so
+    /// that is the arm exercised by default; `cargo test --release` exercises
+    /// the refusal a shipped binary gives.
+    #[test]
+    fn dev_only_follows_the_build_profile() {
+        assert_eq!(is_dev_build(), cfg!(debug_assertions));
+        if cfg!(debug_assertions) {
+            assert!(dev_only().is_ok(), "DEV tools unreachable in a debug build");
+        } else {
+            assert_eq!(
+                dev_only().unwrap_err().0,
+                "That tool is only available in a development build."
+            );
+        }
+    }
+
+    // ── validation ───────────────────────────────────────────────────────
+
+    #[test]
+    fn a_project_needs_a_title_and_a_client_in_the_same_workspace() {
+        let conn = workspace();
+        assert!(validate_project(&conn, "erga", &project("Hotel Wing", "cli_1")).is_ok());
+
+        assert_eq!(
+            validate_project(&conn, "erga", &project("   ", "cli_1"))
+                .unwrap_err()
+                .0,
+            "A project needs a title."
+        );
+        assert_eq!(
+            validate_project(&conn, "erga", &project("Hotel Wing", "cli_999"))
+                .unwrap_err()
+                .0,
+            "Pick a client, or create one."
+        );
+        assert_eq!(
+            validate_project(&conn, "ypiresies", &project("Hotel Wing", "cli_1"))
+                .unwrap_err()
+                .0,
+            "Pick a client, or create one.",
+            "a client from the other workspace was accepted"
+        );
+    }
+
+    #[test]
+    fn a_period_may_not_end_before_it_starts() {
+        let conn = workspace();
+        let mut p = project("Hotel Wing", "cli_1");
+
+        p.period_start = Some("2026-08".into());
+        p.period_end = Some("2026-02".into());
+        assert_eq!(
+            validate_project(&conn, "erga", &p).unwrap_err().0,
+            "The last month falls before the first month."
+        );
+
+        // Equal months are a one-month project, not an error.
+        p.period_end = Some("2026-08".into());
+        assert!(validate_project(&conn, "erga", &p).is_ok());
+
+        // An empty string is not a month and must not be compared as one —
+        // "" sorts before every real month and would reject the whole form.
+        p.period_start = Some(String::new());
+        p.period_end = Some("2026-02".into());
+        assert!(validate_project(&conn, "erga", &p).is_ok());
+    }
+
+    // ── the read path ────────────────────────────────────────────────────
+
+    #[test]
+    fn a_snapshot_converts_cents_back_to_euros() {
+        let snap = read_snapshot(&workspace(), "erga").unwrap();
+        assert_eq!(snap.projects[0].agreed_invoice, 210_000.0);
+        assert_eq!(snap.projects[0].agreed_cash, 0.0);
+        assert_eq!(snap.commitments[0].agreed_amount, 74_000.0);
+    }
+
+    #[test]
+    fn a_snapshot_holds_only_its_own_workspace() {
+        let conn = workspace();
+        conn.execute(
+            "INSERT INTO client(id, mode, name)
+             VALUES ('cli_2','ypiresies','Hellenic Retail Group')",
+            [],
+        )
+        .unwrap();
+
+        let erga = read_snapshot(&conn, "erga").unwrap();
+        assert_eq!(erga.clients.len(), 1);
+        assert_eq!(erga.clients[0].name, "Aegean Hotels S.A.");
+
+        let ypiresies = read_snapshot(&conn, "ypiresies").unwrap();
+        assert_eq!(ypiresies.clients.len(), 1);
+        assert_eq!(ypiresies.clients[0].name, "Hellenic Retail Group");
+        assert!(
+            ypiresies.projects.is_empty(),
+            "an erga project appeared in ypiresies"
+        );
+        assert!(ypiresies.partner_ledgers.is_empty());
+    }
+
+    #[test]
+    fn entries_land_on_their_own_ledger_in_date_order() {
+        let conn = workspace();
+        conn.execute_batch(
+            "INSERT INTO entry(id, ledger_id, date, reason, invoice_debit_cents)
+               VALUES ('ent_2','cled_1','2026-06-15','Fit-out progress claim', 6800000);
+             INSERT INTO entry(id, ledger_id, date, reason, invoice_debit_cents)
+               VALUES ('ent_1','cled_1','2026-02-01','Mobilisation invoice', 4500000);
+             INSERT INTO entry(id, ledger_id, date, reason, invoice_credit_cents)
+               VALUES ('ent_3','pled_1','2026-04-10','HVAC plant procurement', 4400000);",
+        )
+        .unwrap();
+
+        let snap = read_snapshot(&conn, "erga").unwrap();
+
+        let client = &snap.client_ledgers[0];
+        assert_eq!(
+            client.entries.len(),
+            2,
+            "a partner entry leaked into the client ledger"
+        );
+        assert_eq!(
+            client.entries[0].date, "2026-02-01",
+            "entries came back in insertion order, not date order"
+        );
+        assert_eq!(client.entries[0].invoice_debit, 45_000.0);
+        assert_eq!(client.entries[1].date, "2026-06-15");
+
+        let partner = &snap.partner_ledgers[0];
+        assert_eq!(partner.entries.len(), 1);
+        assert_eq!(partner.entries[0].invoice_credit, 44_000.0);
+        assert_eq!(partner.entries[0].invoice_debit, 0.0);
+    }
+
+    #[test]
+    fn an_empty_workspace_reads_as_empty_rather_than_failing() {
+        let snap = read_snapshot(&db::open_memory().unwrap(), "erga").unwrap();
+        assert_eq!(snap.mode, "erga");
+        assert!(snap.clients.is_empty());
+        assert!(snap.client_ledgers.is_empty());
+        assert!(snap.partner_ledgers.is_empty());
+    }
+
+    // ── the wire format store.js reads ───────────────────────────────────
+
+    #[test]
+    fn each_ledger_kind_carries_the_owner_the_frontend_looks_up() {
+        let snap = read_snapshot(&workspace(), "erga").unwrap();
+        assert_eq!(snap.client_ledgers[0].project_id.as_deref(), Some("prj_1"));
+        assert_eq!(
+            snap.partner_ledgers[0].commitment_id.as_deref(),
+            Some("cmt_1")
+        );
+    }
+
+    #[test]
+    fn the_snapshot_crosses_the_wire_in_camel_case() {
+        let snap = read_snapshot(&workspace(), "erga").unwrap();
+        let json = serde_json::to_string(&snap).unwrap();
+
+        for key in [
+            "\"employerId\"",
+            "\"clientLedgers\"",
+            "\"partnerLedgers\"",
+            "\"agreedInvoice\"",
+            "\"agreedCash\"",
+            "\"agreedAmount\"",
+            "\"projectId\"",
+            "\"commitmentId\"",
+            "\"periodStart\"",
+            "\"invoiceDebit\"",
+        ] {
+            assert!(json.contains(key), "{key} is missing from the snapshot");
+        }
+        for snake in ["employer_id", "client_ledgers", "agreed_invoice", "period_start"] {
+            assert!(!json.contains(snake), "{snake} crossed the wire in snake_case");
+        }
+        // `kind` is renamed to `type`, which is what store.js reads.
+        assert!(json.contains("\"type\":\"Subcontract\""));
+    }
+
+    /// `skip_serializing_if` keeps the owner a ledger does not use absent
+    /// rather than null. store.js tests these by truthiness, so a null would
+    /// behave the same today — but only by luck, and the shape is the contract.
+    #[test]
+    fn an_unused_ledger_owner_is_absent_from_the_wire_not_null() {
+        let snap = read_snapshot(&workspace(), "erga").unwrap();
+        let json = serde_json::to_string(&snap.client_ledgers[0]).unwrap();
+        assert!(json.contains("\"projectId\":\"prj_1\""));
+        assert!(
+            !json.contains("commitmentId"),
+            "a client ledger carried a commitmentId"
+        );
+    }
+
+    // ── the invariants the schema guarantees ─────────────────────────────
+
+    #[test]
+    fn a_project_may_have_only_one_client_ledger() {
+        let conn = workspace();
+        assert!(
+            conn.execute(
+                "INSERT INTO ledger(id, mode, kind, code, project_id, employer_id)
+                 VALUES ('cled_2','erga','client','CL-002','prj_1','cli_1')",
+                [],
+            )
+            .is_err(),
+            "a second client ledger was accepted for one project"
+        );
+    }
+
+    #[test]
+    fn a_commitment_may_have_only_one_partner_ledger() {
+        let conn = workspace();
+        assert!(
+            conn.execute(
+                "INSERT INTO ledger(id, mode, kind, code, commitment_id, project_id, employer_id)
+                 VALUES ('pled_2','erga','partner','PL-002','cmt_1','prj_1','cli_1')",
+                [],
+            )
+            .is_err(),
+            "a second partner ledger was accepted for one commitment"
+        );
+    }
+
+    /// `ux_client_ledger` is partial — `WHERE kind = 'client'`. Partner ledgers
+    /// carry a project_id too, and several of them on one project is the normal
+    /// case, so the index must not reach them.
+    #[test]
+    fn several_partner_ledgers_may_share_a_project() {
+        let conn = workspace();
+        conn.execute_batch(
+            "INSERT INTO commitment(id, mode, code, project_id, employer_id,
+                                    partner_id, agreed_amount_cents)
+               VALUES ('cmt_2','erga','CMT-002','prj_1','cli_1','par_1', 5200000);
+             INSERT INTO ledger(id, mode, kind, code, commitment_id, project_id, employer_id)
+               VALUES ('pled_2','erga','partner','PL-002','cmt_2','prj_1','cli_1');",
+        )
+        .expect("a second commitment on the same partner and project was refused");
+
+        let snap = read_snapshot(&conn, "erga").unwrap();
+        assert_eq!(snap.commitments.len(), 2);
+        assert_eq!(snap.partner_ledgers.len(), 2);
+    }
+
+    #[test]
+    fn a_name_is_unique_within_a_workspace_but_free_in_the_other() {
+        let conn = workspace();
+        assert!(
+            conn.execute(
+                "INSERT INTO client(id, mode, name) VALUES ('cli_2','erga','aegean hotels s.a.')",
+                [],
+            )
+            .is_err(),
+            "a duplicate client name was accepted, differing only in case"
+        );
+        conn.execute(
+            "INSERT INTO client(id, mode, name) VALUES ('cli_3','ypiresies','Aegean Hotels S.A.')",
+            [],
+        )
+        .expect("the same name must be free in the other workspace");
+    }
+
+    #[test]
+    fn a_client_cannot_be_deleted_while_a_project_points_at_it() {
+        let conn = workspace();
+        assert!(
+            conn.execute("DELETE FROM client WHERE id = 'cli_1'", [])
+                .is_err(),
+            "a client with projects was deleted"
+        );
+    }
+
+    #[test]
+    fn deleting_a_project_takes_its_commitments_ledgers_and_entries() {
+        let conn = workspace();
+        conn.execute_batch(
+            "INSERT INTO entry(id, ledger_id, date, invoice_debit_cents)
+               VALUES ('ent_1','cled_1','2026-02-01', 4500000);
+             INSERT INTO entry(id, ledger_id, date, invoice_credit_cents)
+               VALUES ('ent_2','pled_1','2026-04-10', 4400000);",
+        )
+        .unwrap();
+
+        conn.execute("DELETE FROM project WHERE id = 'prj_1' AND mode = 'erga'", [])
+            .unwrap();
+
+        let snap = read_snapshot(&conn, "erga").unwrap();
+        assert!(snap.projects.is_empty());
+        assert!(
+            snap.commitments.is_empty(),
+            "a commitment outlived its project"
+        );
+        assert!(snap.client_ledgers.is_empty());
+        assert!(
+            snap.partner_ledgers.is_empty(),
+            "a partner ledger outlived its project"
+        );
+
+        let orphans: i64 = conn
+            .query_row("SELECT COUNT(*) FROM entry", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(orphans, 0, "entries were orphaned rather than deleted");
+
+        // The client and the partner are records in their own right.
+        assert_eq!(snap.clients.len(), 1);
+        assert_eq!(snap.partners.len(), 1);
+    }
+
+    /// `next_code` reads the `counter` table, never `MAX(code)`. That is what
+    /// stops a delete reissuing a code — but it also means anything inserting
+    /// rows that carry their own codes has to advance the counter to match,
+    /// or the next minted code collides with one already there.
+    #[test]
+    fn code_counters_do_not_notice_rows_that_arrived_with_their_own_codes() {
+        let conn = db::open_memory().unwrap();
+        conn.execute_batch(
+            "INSERT INTO client(id, mode, name) VALUES ('cli_1','erga','Aegean Hotels');
+             INSERT INTO project(id, mode, code, employer_id, title)
+               VALUES ('prj_1','erga','PRJ-001','cli_1','Arrived with its code');",
+        )
+        .unwrap();
+
+        assert_eq!(next_code(&conn, "erga", "PRJ").unwrap(), "PRJ-001");
+        assert!(
+            conn.execute(
+                "INSERT INTO project(id, mode, code, employer_id, title)
+                 VALUES ('prj_2','erga','PRJ-001','cli_1','Minted next')",
+                [],
+            )
+            .is_err(),
+            "ux_project_code let a duplicate code through"
+        );
+    }
+}

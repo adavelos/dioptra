@@ -166,3 +166,63 @@ pub struct Snapshot {
     /// still loads into the browser prototype.
     pub seq: i64,
 }
+
+// ── tests ────────────────────────────────────────────────────────────────
+//
+// Only `money` has behaviour to test; the rest of this file is shapes.
+
+#[cfg(test)]
+mod tests {
+    use super::money::{to_cents, to_euros};
+
+    #[test]
+    fn euros_survive_the_round_trip() {
+        for euros in [0.0, 1.0, 0.01, 85_000.0, 12_345.67, 97_000.5, -2_500.0] {
+            assert_eq!(
+                to_euros(to_cents(euros)),
+                euros,
+                "{euros} did not come back unchanged"
+            );
+        }
+    }
+
+    #[test]
+    fn conversion_is_to_whole_cents() {
+        assert_eq!(to_cents(0.0), 0);
+        assert_eq!(to_cents(1.0), 100);
+        assert_eq!(to_cents(85_000.0), 8_500_000);
+        assert_eq!(to_cents(12_345.67), 1_234_567);
+        assert_eq!(to_euros(1_234_567), 12_345.67);
+    }
+
+    #[test]
+    fn sub_cent_amounts_round_rather_than_truncate() {
+        assert_eq!(to_cents(0.005), 1);
+        assert_eq!(to_cents(0.004), 0);
+        assert_eq!(to_cents(-0.005), -1, "rounding must be symmetric about zero");
+    }
+
+    /// Documented, not desired. 1.005 has no exact binary form and lands a
+    /// hair *below* the midpoint, so it rounds down where decimal arithmetic
+    /// rounds up. It is one reason cents are the unit of record: the error is
+    /// under half a cent, it happens once, here, and everything downstream is
+    /// integer — so it cannot accumulate across a ledger.
+    #[test]
+    fn a_midpoint_binary_cannot_represent_rounds_down() {
+        assert_eq!(to_cents(1.005), 100);
+    }
+
+    /// f64 holds integers exactly to 2^53 — far past any sum this app will
+    /// see, so the cents that come back are the cents that went in.
+    #[test]
+    fn large_sums_keep_every_cent() {
+        assert_eq!(to_cents(9_999_999.99), 999_999_999);
+        assert_eq!(to_euros(999_999_999), 9_999_999.99);
+    }
+
+    #[test]
+    fn negative_balances_convert_like_positive_ones() {
+        assert_eq!(to_cents(-2_500.75), -250_075);
+        assert_eq!(to_euros(-250_075), -2_500.75);
+    }
+}
