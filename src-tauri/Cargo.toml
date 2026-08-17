@@ -10,7 +10,11 @@ rust-version = "1.77"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# `devtools` is normally debug-only. It is enabled here so a *release* build
+# can be inspected too: without it there is no console in a built window, and
+# a silently-blocked handler looks identical to a handler that never ran.
+# Diagnostic only — drop this feature once the release build is trusted.
+tauri = { version = "2", features = ["devtools"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 serde = { version = "1", features = ["derive"] }
