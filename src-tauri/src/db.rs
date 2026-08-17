@@ -49,10 +49,10 @@ fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// Where the database lives. Under the OS app-data directory — never beside
-/// the executable, which on Windows lands in Program Files and is read-only.
-pub fn db_file(app_data_dir: &Path) -> PathBuf {
-    app_data_dir.join("dioptra.sqlite")
+/// Where the database lives. Relative to the executable directory (or a 'data'
+/// subdirectory of it), making the app fully portable on USB/external drives.
+pub fn db_file(data_dir: &Path) -> PathBuf {
+    data_dir.join("dioptra.sqlite")
 }
 
 /// Next value of a named sequence, atomically.

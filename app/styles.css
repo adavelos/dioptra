@@ -45,11 +45,12 @@ button{cursor:pointer;border:none;background:none;color:inherit}
 /* ---- shell ---- */
 .app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
 .rail{background:var(--surface);border-right:1px solid var(--rule);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto}
-.rail-brand{padding:18px 18px 16px;border-bottom:1px solid var(--rule);display:grid;gap:3px}
+.rail-brand{padding:12px 18px;border-bottom:1px solid var(--rule);display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
 .rail-brand .mark{display:flex;align-items:center;gap:9px}
 .rail-brand svg{width:22px;height:22px;color:var(--accent);flex:none}
 .rail-brand h1{font-size:15px;font-weight:700;letter-spacing:-.01em}
 .rail-brand .sub{font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rail-brand #langSeg{flex-shrink:0}
 .rail-group{padding:16px 0 4px}
 .rail-group > .lbl{padding:0 18px 7px}
 .nav-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;

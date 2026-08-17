@@ -16,9 +16,14 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
-            // App data dir, not the install dir: on Windows the executable
-            // lives under Program Files, which is not writable.
-            let dir = app.path().app_data_dir()?;
+            // Data dir is relative to the executable, making the app fully
+            // portable on USB or external drives. The exe may live anywhere:
+            // Windows Program Files, USB root, network share — doesn't matter.
+            let exe_dir = std::env::current_exe()?
+                .parent()
+                .ok_or("Cannot determine executable directory")?
+                .to_path_buf();
+            let dir = exe_dir.join("data");
             std::fs::create_dir_all(&dir)?;
             let path = db::db_file(&dir);
             let conn = db::open(&path)?;
