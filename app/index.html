@@ -17,40 +17,44 @@
         </svg>
         <h1>Dioptra</h1>
       </div>
-      <div class="sub">Project Finance</div>
+      <div class="sub" data-i18n="appSub">Project Finance</div>
     </div>
 
     <div class="rail-group">
-      <div class="lbl">Delivery</div>
+      <div class="lbl" data-i18n="groupDelivery">Delivery</div>
       <button class="nav-item" data-route="projects"><span data-nav-label>Projects</span><span class="tally" data-tally="projects"></span></button>
-      <button class="nav-item" data-route="clients"><span>Clients</span><span class="tally" data-tally="clients"></span></button>
-      <button class="nav-item" data-route="partners"><span>Partners</span><span class="tally" data-tally="partners"></span></button>
+      <button class="nav-item" data-route="clients"><span data-i18n="navClients">Clients</span><span class="tally" data-tally="clients"></span></button>
+      <button class="nav-item" data-route="partners"><span data-i18n="navPartners">Partners</span><span class="tally" data-tally="partners"></span></button>
     </div>
 
     <div class="rail-group">
-      <div class="lbl">Ledgers</div>
-      <button class="nav-item" data-route="client-ledgers"><span>Client Ledgers</span><span class="tally" data-tally="cled"></span></button>
-      <button class="nav-item" data-route="partner-ledgers"><span>Partner Ledgers</span><span class="tally" data-tally="pled"></span></button>
+      <div class="lbl" data-i18n="groupLedgers">Ledgers</div>
+      <button class="nav-item" data-route="client-ledgers"><span data-i18n="navClientLedgers">Client Ledgers</span><span class="tally" data-tally="cled"></span></button>
+      <button class="nav-item" data-route="partner-ledgers"><span data-i18n="navPartnerLedgers">Partner Ledgers</span><span class="tally" data-tally="pled"></span></button>
     </div>
 
     <div class="rail-group">
-      <div class="lbl">Review</div>
-      <button class="nav-item" data-route="dashboard"><span>Dashboard</span></button>
+      <div class="lbl" data-i18n="groupReview">Review</div>
+      <button class="nav-item" data-route="dashboard"><span data-i18n="navDashboard">Dashboard</span></button>
     </div>
 
     <div class="rail-foot">
       <div class="seg" id="modeSeg">
-        <button data-mode="erga">Projects</button>
-        <button data-mode="ypiresies">Services</button>
+        <button data-mode="erga" data-i18n="modeErga">Projects</button>
+        <button data-mode="ypiresies" data-i18n="modeYpiresies">Services</button>
+      </div>
+      <div class="seg" id="langSeg">
+        <button data-lang="en">EN</button>
+        <button data-lang="el">ΕΛ</button>
       </div>
       <!-- Hidden until init() confirms a DEV build. Hidden is the default so
            a PROD window never flashes the row before the answer arrives. -->
       <div class="tools" id="tools" hidden>
-        <button class="tool" id="themeBtn" title="Toggle light / dark">◐</button>
-        <button class="tool" id="exportBtn" title="Export JSON">↓</button>
-        <button class="tool" id="importBtn" title="Import JSON">↑</button>
-        <button class="tool" id="sampleBtn" title="Load sample data into this workspace">⛁</button>
-        <button class="tool danger" id="resetBtn" title="Clear this workspace">✕</button>
+        <button class="tool" id="themeBtn" data-i18n-title="titleTheme" title="Toggle light / dark">◐</button>
+        <button class="tool" id="exportBtn" data-i18n-title="titleExport" title="Export JSON">↓</button>
+        <button class="tool" id="importBtn" data-i18n-title="titleImport" title="Import JSON">↑</button>
+        <button class="tool" id="sampleBtn" data-i18n-title="titleSample" title="Load sample data into this workspace">⛁</button>
+        <button class="tool danger" id="resetBtn" data-i18n-title="titleReset" title="Clear this workspace">✕</button>
         <input type="file" id="importFile" accept="application/json" style="display:none">
       </div>
     </div>
@@ -82,8 +86,10 @@
 <datalist id="dlLocations"></datalist>
 <datalist id="dlTaxOffices"></datalist>
 
-<!-- Order matters: store.js defines the API, persistence.js redirects its
-     mutations at SQLite (desktop) or localStorage (browser), app.js renders. -->
+<!-- Order matters: i18n.js is the dictionary both other layers read from,
+     store.js defines the API, persistence.js redirects its mutations at
+     SQLite (desktop) or localStorage (browser), app.js renders. -->
+<script src="i18n.js"></script>
 <script src="store.js"></script>
 <script src="persistence.js"></script>
 <script src="app.js"></script>

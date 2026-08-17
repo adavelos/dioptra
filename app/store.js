@@ -41,18 +41,14 @@ const Store = (function () {
   const byId = (arr, id) => arr.find(x => x.id === id) || null;
   const norm = s => String(s || '').trim().toLowerCase();
 
-  /* ── terminology, driven by the active workspace ───────────────────── */
-  const TERMS = {
-    erga:      { J: 'Project', Js: 'Projects', j: 'project', js: 'projects', pfx: 'PRJ' },
-    ypiresies: { J: 'Service', Js: 'Services', j: 'service', js: 'services', pfx: 'SRV' }
-  };
+  /* ── terminology, driven by the active workspace and language ──────── */
+  const terms = () => I18N.terms(mode);
 
   /* ── period helpers (month granularity) ────────────────────────────── */
-  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
   function monthLabel(ym) {
     const [y, m] = String(ym || '').split('-');
-    return (MONTHS[+m - 1] && y) ? `${MONTHS[+m - 1]} ${y}` : '';
+    const months = I18N.months();
+    return (months[+m - 1] && y) ? `${months[+m - 1]} ${y}` : '';
   }
   function monthSpan(from, to) {
     if (!from || !to) return 0;
@@ -68,7 +64,7 @@ const Store = (function () {
   }
   function durationText(p) {
     const n = monthSpan(p && p.periodStart, p && p.periodEnd);
-    return n > 0 ? `${n} month${n === 1 ? '' : 's'}` : '—';
+    return n > 0 ? `${n} ${n === 1 ? I18N.t('monthWord') : I18N.t('monthWords')}` : I18N.t('dash');
   }
 
   /* ── lookup pools: seeded, then extended by whatever the user types ── */
@@ -133,7 +129,7 @@ const Store = (function () {
 
   /* Health bands. Colour and label everywhere derive from this one rule. */
   const band = marginPct => marginPct < 0 ? 'neg' : marginPct < 15 ? 'warn' : 'pos';
-  const bandLabel = b => b === 'neg' ? 'Overrun' : b === 'warn' ? 'Tight' : 'Healthy';
+  const bandLabel = b => I18N.t(b === 'neg' ? 'bandNeg' : b === 'warn' ? 'bandWarn' : 'bandPos');
 
   /* Portfolio roll-up across every project in the workspace. */
   function portfolio() {
@@ -164,18 +160,18 @@ const Store = (function () {
      gets the same guarantees without reimplementing them in the UI.     */
 
   function createClient(data) {
-    if (!String(data.name || '').trim()) throw new Error('A client needs a name.');
+    if (!String(data.name || '').trim()) throw new Error(I18N.t('errClientName'));
     if (ws().clients.some(c => norm(c.name) === norm(data.name)))
-      throw new Error('A client with this name already exists.');
+      throw new Error(I18N.t('errClientDup'));
     const client = { id: uid('cli'), ...data };
     ws().clients.push(client);
     return client;
   }
   function updateClient(id, data) {
     const client = byId(ws().clients, id);
-    if (!client) throw new Error('That client no longer exists.');
+    if (!client) throw new Error(I18N.t('errClientGone'));
     if (ws().clients.some(c => c.id !== id && norm(c.name) === norm(data.name)))
-      throw new Error('A client with this name already exists.');
+      throw new Error(I18N.t('errClientDup'));
     return Object.assign(client, data);
   }
 
@@ -185,44 +181,44 @@ const Store = (function () {
   function deleteClient(id) {
     const used = projectsOf(id).length;
     if (used) throw new Error(
-      `This client still has ${used} ${TERMS[mode].j}${used === 1 ? '' : 's'}. Remove or reassign them first.`);
+      I18N.t('errClientInUse', { n: used, j: used === 1 ? terms().j : terms().js }));
     ws().clients = ws().clients.filter(c => c.id !== id);
   }
 
   function createPartner(data) {
-    if (!String(data.name || '').trim()) throw new Error('A partner needs a name.');
+    if (!String(data.name || '').trim()) throw new Error(I18N.t('errPartnerName'));
     if (ws().partners.some(p => norm(p.name) === norm(data.name)))
-      throw new Error('A partner with this name already exists.');
+      throw new Error(I18N.t('errPartnerDup'));
     const partner = { id: uid('par'), ...data };
     ws().partners.push(partner);
     return partner;
   }
   function updatePartner(id, data) {
     const partner = byId(ws().partners, id);
-    if (!partner) throw new Error('That partner no longer exists.');
+    if (!partner) throw new Error(I18N.t('errPartnerGone'));
     if (ws().partners.some(p => p.id !== id && norm(p.name) === norm(data.name)))
-      throw new Error('A partner with this name already exists.');
+      throw new Error(I18N.t('errPartnerDup'));
     return Object.assign(partner, data);
   }
 
   function deletePartner(id) {
     const used = commitmentsForPartner(id).length;
-    if (used) throw new Error(
-      `This partner is engaged on ${used} commitment${used === 1 ? '' : 's'}. Remove those first.`);
+    if (used) throw new Error(I18N.t('errPartnerInUse',
+      { n: used, commitment: used === 1 ? I18N.t('commitmentWord') : I18N.t('commitmentsWord') }));
     ws().partners = ws().partners.filter(p => p.id !== id);
   }
 
   function validateProject(data) {
-    if (!String(data.title || '').trim()) throw new Error(`A ${TERMS[mode].j} needs a title.`);
-    if (!byId(ws().clients, data.employerId)) throw new Error('Pick a client, or create one.');
+    if (!String(data.title || '').trim()) throw new Error(I18N.t('errProjectTitle', { j: terms().j }));
+    if (!byId(ws().clients, data.employerId)) throw new Error(I18N.t('errPickClient'));
     if (data.periodStart && data.periodEnd && data.periodEnd < data.periodStart)
-      throw new Error('The last month falls before the first month.');
+      throw new Error(I18N.t('errPeriodOrder'));
   }
   function createProject(data) {
     validateProject(data);
     const project = {
       id: uid('prj'),
-      code: nextCode(ws().projects, TERMS[mode].pfx),
+      code: nextCode(ws().projects, terms().pfx),
       ...data,
       agreedInvoice: Number(data.agreedInvoice || 0),
       agreedCash: Number(data.agreedCash || 0)
@@ -232,7 +228,7 @@ const Store = (function () {
   }
   function updateProject(id, data) {
     const project = byId(ws().projects, id);
-    if (!project) throw new Error(`That ${TERMS[mode].j} no longer exists.`);
+    if (!project) throw new Error(I18N.t('errProjectGone', { j: terms().j }));
     validateProject(data);
     return Object.assign(project, data, {
       agreedInvoice: Number(data.agreedInvoice || 0),
@@ -245,7 +241,7 @@ const Store = (function () {
      underneath them goes too, so the caller must have said so out loud. */
   function deleteProject(id) {
     const project = byId(ws().projects, id);
-    if (!project) throw new Error(`That ${TERMS[mode].j} no longer exists.`);
+    if (!project) throw new Error(I18N.t('errProjectGone', { j: terms().j }));
     commitmentsOf(id).forEach(c => deleteCommitment(c.id));
     ws().clientLedgers = ws().clientLedgers.filter(l => l.projectId !== id);
     ws().projects      = ws().projects.filter(p => p.id !== id);
@@ -256,8 +252,8 @@ const Store = (function () {
      its own partner ledger with it. */
   function createCommitment(data) {
     const project = byId(ws().projects, data.projectId);
-    if (!project) throw new Error(`That ${TERMS[mode].j} no longer exists.`);
-    if (!byId(ws().partners, data.partnerId)) throw new Error('Pick a partner.');
+    if (!project) throw new Error(I18N.t('errProjectGone', { j: terms().j }));
+    if (!byId(ws().partners, data.partnerId)) throw new Error(I18N.t('errPickPartner'));
 
     const commitment = {
       id: uid('cmt'),
@@ -285,8 +281,8 @@ const Store = (function () {
      of them. Change the partner, terms or value; not where it hangs. */
   function updateCommitment(id, data) {
     const commitment = byId(ws().commitments, id);
-    if (!commitment) throw new Error('That commitment no longer exists.');
-    if (!byId(ws().partners, data.partnerId)) throw new Error('Pick a partner.');
+    if (!commitment) throw new Error(I18N.t('errCommitmentGone'));
+    if (!byId(ws().partners, data.partnerId)) throw new Error(I18N.t('errPickPartner'));
     return Object.assign(commitment, {
       partnerId:    data.partnerId,
       type:         data.type,
@@ -306,7 +302,7 @@ const Store = (function () {
   /* One client ledger per project — returns the existing one if present. */
   function ensureClientLedger(projectId) {
     const project = byId(ws().projects, projectId);
-    if (!project) throw new Error(`That ${TERMS[mode].j} no longer exists.`);
+    if (!project) throw new Error(I18N.t('errProjectGone', { j: terms().j }));
     const existing = clientLedgerOf(projectId);
     if (existing) return existing;
     const ledger = {
@@ -324,8 +320,8 @@ const Store = (function () {
 
   function addEntry(kind, ledgerId, data) {
     const ledger = byId(ledgersFor(kind), ledgerId);
-    if (!ledger) throw new Error('That ledger no longer exists.');
-    if (!data.date) throw new Error('An entry needs a date.');
+    if (!ledger) throw new Error(I18N.t('errLedgerGone'));
+    if (!data.date) throw new Error(I18N.t('errEntryDate'));
     const entry = {
       id: uid('ent'),
       date: data.date,
@@ -340,10 +336,10 @@ const Store = (function () {
   }
   function updateEntry(kind, ledgerId, entryId, data) {
     const ledger = byId(ledgersFor(kind), ledgerId);
-    if (!ledger) throw new Error('That ledger no longer exists.');
+    if (!ledger) throw new Error(I18N.t('errLedgerGone'));
     const entry = byId(ledger.entries, entryId);
-    if (!entry) throw new Error('That entry no longer exists.');
-    if (!data.date) throw new Error('An entry needs a date.');
+    if (!entry) throw new Error(I18N.t('errEntryGone'));
+    if (!data.date) throw new Error(I18N.t('errEntryDate'));
     return Object.assign(entry, {
       date: data.date,
       reason: data.reason,
@@ -494,7 +490,7 @@ const Store = (function () {
     /* workspace */
     get mode() { return mode; },
     setMode(next) { if (WORKSPACES[next]) mode = next; },
-    terms: () => TERMS[mode],
+    terms,
 
     /* collections */
     clients:        () => ws().clients,
@@ -548,7 +544,7 @@ const Store = (function () {
 
     /* period helpers */
     monthLabel, monthSpan, periodText, durationText,
-    months: () => MONTHS.slice(),
+    months: () => I18N.months(),
 
     /* lookup pools */
     locationPool: () => uniqSort([...SEED_LOCATIONS, ...ws().projects.map(p => p.location)]),
