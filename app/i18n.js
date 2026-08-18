@@ -237,9 +237,9 @@ const I18N = (function () {
       months: ['Ιαν','Φεβ','Μαρ','Απρ','Μαϊ','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'],
       strings: {
         appSub: 'Οικονομικά Έργων',
-        groupDelivery: 'Υλοποίηση', groupLedgers: 'Καθολικά', groupReview: 'Επισκόπηση',
+        groupDelivery: 'Υλοποίηση', groupLedgers: 'Καρτέλες', groupReview: 'Επισκόπηση',
         navClients: 'Πελάτες', navPartners: 'Συνεργάτες',
-        navClientLedgers: 'Καθολικά Πελατών', navPartnerLedgers: 'Καθολικά Συνεργατών',
+        navClientLedgers: 'Καρτέλες Πελατών', navPartnerLedgers: 'Καρτέλες Συνεργατών',
         navDashboard: 'Πίνακας Ελέγχου',
         modeErga: 'Έργα', modeYpiresies: 'Υπηρεσίες',
         titleTheme: 'Εναλλαγή φωτεινού / σκοτεινού', titleExport: 'Εξαγωγή JSON', titleImport: 'Εισαγωγή JSON',
@@ -257,10 +257,10 @@ const I18N = (function () {
         metaPartnersSub: 'Υπεργολάβοι, προμηθευτές και άλλοι. Κάντε κλικ για λεπτομέρειες· ανοίξτε τις αναλήψεις τους από την τελευταία στήλη.',
         metaPartnerCmtsTitle: 'Αναλήψεις',
         metaPartnerCmtsSub: 'Κάθε ανάληψη αυτού του συνεργάτη, σε όλα τα {js}.',
-        metaClientLedgersTitle: 'Καθολικά Πελατών',
-        metaClientLedgersSub: 'Ένα καθολικό ανά {j}. Η χρέωση είναι ό,τι έχετε τιμολογήσει· η πίστωση είναι ό,τι πλήρωσε ο πελάτης.',
-        metaPartnerLedgersTitle: 'Καθολικά Συνεργατών',
-        metaPartnerLedgersSub: 'Ένα καθολικό ανά ανάληψη. Η πίστωση είναι ό,τι σας χρέωσε ο συνεργάτης· η χρέωση είναι ό,τι πληρώσατε.',
+        metaClientLedgersTitle: 'Καρτέλες Πελατών',
+        metaClientLedgersSub: 'Μια καρτέλα ανά {j}. Η χρέωση είναι ό,τι έχετε τιμολογήσει· η πίστωση είναι ό,τι πλήρωσε ο πελάτης.',
+        metaPartnerLedgersTitle: 'Καρτέλες Συνεργατών',
+        metaPartnerLedgersSub: 'Μια καρτέλα ανά ανάληψη. Η πίστωση είναι ό,τι σας χρέωσε ο συνεργάτης· η χρέωση είναι ό,τι πληρώσατε.',
         metaDashboardTitle: 'Πίνακας Ελέγχου',
         metaDashboardSub: 'Συγκεντρωτική εικόνα όλου του χαρτοφυλακίου — {js}, πελάτες και συνεργάτες.',
 
@@ -268,7 +268,7 @@ const I18N = (function () {
         crumbBack: '← {label}', partnerFallback: 'Συνεργάτης', clearFilter: 'Καθαρισμός φίλτρου',
         clientFilterChip: 'Πελάτης: {name}',
 
-        actNewJ: 'Νέο {j}', actEditJ: 'Επεξεργασία {j}', actClientLedger: 'Καθολικό πελάτη',
+        actNewJ: 'Νέο {j}', actEditJ: 'Επεξεργασία {j}', actClientLedger: 'Καρτέλα πελάτη',
         actAssignPartner: 'Ανάθεση συνεργάτη', actNewClient: 'Νέος πελάτης', actNewPartner: 'Νέος συνεργάτης',
         actEditPartner: 'Επεξεργασία συνεργάτη',
 
@@ -290,8 +290,8 @@ const I18N = (function () {
         searchJsScope: 'Αναζήτηση {js}, αντικειμένου',
         noCommitmentsYet: 'Δεν έχουν ανατεθεί συνεργάτες σε αυτό {j} ακόμα.',
         colPartner: 'Συνεργάτης', colTypeScope: 'Τύπος &amp; αντικείμενο', colAgreed: 'Συμφωνηθέν', colBilled: 'Τιμολογημένο',
-        colPaid: 'Πληρωμένο', colOutstanding: 'Εκκρεμές', colLeftToBill: 'Υπόλοιπο τιμολόγησης', colLedger: 'Καθολικό',
-        ledgerArrow: 'Καθολικό →', btnEdit: 'Επεξεργασία', btnDelete: 'Διαγραφή',
+        colPaid: 'Πληρωμένο', colOutstanding: 'Εκκρεμές', colLeftToBill: 'Υπόλοιπο τιμολόγησης', colLedger: 'Καρτέλα',
+        ledgerArrow: 'Καρτέλα →', btnEdit: 'Επεξεργασία', btnDelete: 'Διαγραφή',
 
         registerClient: 'Μητρώο πελατών', registerClientSub: 'Κάντε κλικ σε μια γραμμή για λεπτομέρειες πελάτη. Η λίστα {j} του ανοίγει από την τελευταία στήλη.',
         searchClients: 'Αναζήτηση πελατών, ΑΦΜ, ΔΟΥ, email',
@@ -322,15 +322,15 @@ const I18N = (function () {
         noEntries: 'Δεν έχουν καταχωρηθεί εγγραφές.',
         partnerAndJ: 'Συνεργάτης · {J}',
 
-        consolidateAll: 'Συγκέντρωση όλων', searchLedgers: 'Αναζήτηση καθολικών',
-        consolidatedTitle: 'Συγκεντρωτικά — {n} καθολικά',
-        consolidatedClientSub: 'Κάθε εγγραφή σε όλα τα καθολικά πελατών, σε χρονολογική σειρά.',
-        consolidatedPartnerSub: 'Κάθε εγγραφή σε όλα τα καθολικά συνεργατών, σε χρονολογική σειρά.',
-        clientLedgerFallback: 'Καθολικό πελάτη', clientLedgerSub: 'Η χρέωση είναι ό,τι έχετε τιμολογήσει στον πελάτη· η πίστωση είναι ό,τι πλήρωσε.',
-        btnClient: 'Πελάτης', btnNewEntry: 'Νέα εγγραφή', noLedgerSelected: 'Δεν έχει επιλεγεί καθολικό.', noLedgers: 'Δεν υπάρχουν καθολικά.',
+        consolidateAll: 'Συγκέντρωση όλων', searchLedgers: 'Αναζήτηση καρτέλων',
+        consolidatedTitle: 'Συγκεντρωτικά — {n} καρτέλες',
+        consolidatedClientSub: 'Κάθε εγγραφή σε όλες τις καρτέλες πελατών, σε χρονολογική σειρά.',
+        consolidatedPartnerSub: 'Κάθε εγγραφή σε όλες τις καρτέλες συνεργατών, σε χρονολογική σειρά.',
+        clientLedgerFallback: 'Καρτέλα πελάτη', clientLedgerSub: 'Η χρέωση είναι ό,τι έχετε τιμολογήσει στον πελάτη· η πίστωση είναι ό,τι πλήρωσε.',
+        btnClient: 'Πελάτης', btnNewEntry: 'Νέα εγγραφή', noLedgerSelected: 'Δεν έχει επιλεγεί καρτέλα.', noLedgers: 'Δεν υπάρχουν καρτέλες.',
 
         searchPartnersCmts: 'Αναζήτηση συνεργατών, αναλήψεων',
-        partnerLedgerFallback: 'Καθολικό συνεργάτη', partnerLedgerSub: 'Η πίστωση είναι ό,τι σας έχει τιμολογήσει ο συνεργάτης· η χρέωση είναι ό,τι του έχετε πληρώσει.',
+        partnerLedgerFallback: 'Καρτέλα συνεργάτη', partnerLedgerSub: 'Η πίστωση είναι ό,τι σας έχει τιμολογήσει ο συνεργάτης· η χρέωση είναι ό,τι του έχετε πληρώσει.',
         btnPartner: 'Συνεργάτης',
         cellCommitment: 'Ανάληψη', cellType: 'Τύπος', cellAgreedValue: 'Συμφωνηθείσα αξία',
         chipOverrun: 'Υπέρβαση', overrunNote: 'Τιμολογήθηκε {billed} έναντι συμφωνηθέντος {agreed} — {over} παραπάνω.',
@@ -399,11 +399,11 @@ const I18N = (function () {
         lblStartDate: 'Ημ/νία έναρξης',
         noteCommitmentEdit: 'Η αλλαγή της συμφωνηθείσας αξίας επανυπολογίζει το υπόλοιπο αυτής της ανάληψης, και το περιθώριο στο {j}.',
         noteCommitmentExisting: 'Αυτό το {j} έχει ήδη {n} {commitment}. Δημιουργείται πάντα νέα — οι υπάρχουσες δεν συγχωνεύονται ποτέ.',
-        noteCommitmentFirst: 'Αυτή θα είναι η πρώτη ανάληψη στο {j}. Το καθολικό συνεργάτη δημιουργείται ταυτόχρονα.',
+        noteCommitmentFirst: 'Αυτή θα είναι η πρώτη ανάληψη στο {j}. Η καρτέλα συνεργάτη δημιουργείται ταυτόχρονα.',
         btnCreateCommitment: 'Δημιουργία ανάληψης',
         commitmentWord: 'ανάληψη', commitmentsWord: 'αναλήψεις',
 
-        titleEditEntry: 'Επεξεργασία εγγραφής', titleNewClientEntry: 'Νέα εγγραφή καθολικού πελάτη', titleNewPartnerEntry: 'Νέα εγγραφή καθολικού συνεργάτη',
+        titleEditEntry: 'Επεξεργασία εγγραφής', titleNewClientEntry: 'Νέα εγγραφή καρτέλας πελάτη', titleNewPartnerEntry: 'Νέα εγγραφή καρτέλας συνεργάτη',
         subClientEntry: 'Χρέωση ό,τι τιμολογείτε στον πελάτη· πίστωση ό,τι σας πληρώνει.',
         subPartnerEntry: 'Πίστωση ό,τι σας τιμολογεί ο συνεργάτης· χρέωση ό,τι του πληρώνετε.',
         lblDate: 'Ημερομηνία', phDescription: 'Περιγραφή',
@@ -413,9 +413,9 @@ const I18N = (function () {
 
         confirmDeleteNamed: 'Διαγραφή {name}; Δεν μπορεί να αναιρεθεί.',
         confirmDeleteProject: 'Διαγραφή {title};{also}\n\nΔεν μπορεί να αναιρεθεί.',
-        alsoCommitments: '\n\nΟι {n} {commitment} του και κάθε εγγραφή καθολικού που τις αφορά φεύγουν επίσης.',
+        alsoCommitments: '\n\nΟι {n} {commitment} του και κάθε εγγραφή καρτέλας που τις αφορά φεύγουν επίσης.',
         confirmDeleteCommitment: 'Διαγραφή ανάληψης {code};{also}\n\nΔεν μπορεί να αναιρεθεί.',
-        alsoLedgerEntries: '\n\nΤο καθολικό συνεργάτη και {n} {entry} φεύγουν μαζί του.',
+        alsoLedgerEntries: '\n\nΗ καρτέλα συνεργάτη και {n} {entry} φεύγουν μαζί του.',
         entryWord: 'εγγραφή', entriesWord: 'εγγραφές',
         confirmDeleteEntry: 'Διαγραφή αυτής της εγγραφής; Κάθε υπόλοιπο που τροφοδοτεί θα επανυπολογιστεί.',
 
@@ -424,7 +424,7 @@ const I18N = (function () {
         confirmReset: 'Εκκαθάριση όλων των εγγραφών αυτού του χώρου εργασίας; Δεν μπορεί να αναιρεθεί.',
         confirmSample: 'Αντικατάσταση αυτού του χώρου εργασίας με δειγματικά δεδομένα; Ό,τι υπάρχει ήδη θα χαθεί.',
         alertClientNotReadBack: 'Ο πελάτης αποθηκεύτηκε αλλά δεν ήταν δυνατή η ανάκτησή του. Δοκιμάστε ξανά.',
-        alertLedgerNotOpened: 'Δεν ήταν δυνατό να ανοίξει αυτό το καθολικό. Δοκιμάστε ξανά.',
+        alertLedgerNotOpened: 'Δεν ήταν δυνατό να ανοίξει αυτή η καρτέλα. Δοκιμάστε ξανά.',
 
         bandNeg: 'Υπέρβαση', bandWarn: 'Οριακό', bandPos: 'Υγιές',
 
@@ -437,7 +437,7 @@ const I18N = (function () {
         errProjectTitle: 'Το {j} χρειάζεται τίτλο.', errPickClient: 'Επιλέξτε πελάτη, ή δημιουργήστε έναν.',
         errPeriodOrder: 'Ο τελευταίος μήνας είναι πριν τον πρώτο μήνα.',
         errProjectGone: 'Αυτό το {j} δεν υπάρχει πλέον.', errPickPartner: 'Επιλέξτε συνεργάτη.',
-        errCommitmentGone: 'Αυτή η ανάληψη δεν υπάρχει πλέον.', errLedgerGone: 'Αυτό το καθολικό δεν υπάρχει πλέον.',
+        errCommitmentGone: 'Αυτή η ανάληψη δεν υπάρχει πλέον.', errLedgerGone: 'Αυτή η καρτέλα δεν υπάρχει πλέον.',
         errEntryDate: 'Η εγγραφή χρειάζεται ημερομηνία.', errEntryGone: 'Αυτή η εγγραφή δεν υπάρχει πλέον.'
       }
     }
