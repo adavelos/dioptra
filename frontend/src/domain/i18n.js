@@ -29,8 +29,7 @@ export const I18N = (function () {
         navClientLedgers: 'Client Ledgers', navPartnerLedgers: 'Partner Ledgers',
         navDashboard: 'Dashboard',
         modeErga: 'Projects', modeYpiresies: 'Services',
-        titleTheme: 'Toggle light / dark', titleExport: 'Export JSON', titleImport: 'Import JSON',
-        titleSample: 'Load sample data into this workspace', titleReset: 'Clear this workspace',
+        titleTheme: 'Toggle light / dark',
 
         monthNone: '', monthWord: 'month', monthWords: 'months',
         dash: '—',
@@ -206,10 +205,6 @@ export const I18N = (function () {
         entryWord: 'entry', entriesWord: 'entries',
         confirmDeleteEntry: 'Delete this entry? Every balance it feeds is recalculated.',
 
-        alertBadJson: 'That file is not valid JSON. Export a workspace first to see the expected shape.',
-        confirmImport: 'Replace this workspace with the contents of that file? Anything already here is lost.',
-        confirmReset: 'Clear every record in this workspace? This cannot be undone.',
-        confirmSample: 'Replace this workspace with sample data? Anything already here is lost.',
         alertClientNotReadBack: 'The client was saved but could not be read back. Try again.',
         alertLedgerNotOpened: 'That ledger could not be opened. Try again.',
 
@@ -227,7 +222,6 @@ export const I18N = (function () {
         errCommitmentGone: 'That commitment no longer exists.', errLedgerGone: 'That ledger no longer exists.',
         errEntryDate: 'An entry needs a date.', errEntryGone: 'That entry no longer exists.',
 
-        titleBackup: 'Download a backup of the whole database',
         roleAdmin: 'Administrator', roleEditor: 'Editor', roleReader: 'Read only',
         readOnlyBanner: 'Read-only access: you can look at everything, but not change it.',
         signedInAs: 'Signed in as {user}', buildLabel: 'Build {build}',
@@ -256,8 +250,7 @@ export const I18N = (function () {
         navClientLedgers: 'Καρτέλες Πελατών', navPartnerLedgers: 'Καρτέλες Συνεργατών',
         navDashboard: 'Πίνακας Ελέγχου',
         modeErga: 'Έργα', modeYpiresies: 'Υπηρεσίες',
-        titleTheme: 'Εναλλαγή φωτεινού / σκοτεινού', titleExport: 'Εξαγωγή JSON', titleImport: 'Εισαγωγή JSON',
-        titleSample: 'Φόρτωση δειγματικών δεδομένων σε αυτό το χώρο εργασίας', titleReset: 'Εκκαθάριση αυτού του χώρου εργασίας',
+        titleTheme: 'Εναλλαγή φωτεινού / σκοτεινού',
 
         monthNone: '', monthWord: 'μήνας', monthWords: 'μήνες',
         dash: '—',
@@ -433,10 +426,6 @@ export const I18N = (function () {
         entryWord: 'εγγραφή', entriesWord: 'εγγραφές',
         confirmDeleteEntry: 'Διαγραφή αυτής της εγγραφής; Κάθε υπόλοιπο που τροφοδοτεί θα επανυπολογιστεί.',
 
-        alertBadJson: 'Το αρχείο δεν είναι έγκυρο JSON. Εξάγετε πρώτα ένα χώρο εργασίας για να δείτε την αναμενόμενη μορφή.',
-        confirmImport: 'Αντικατάσταση αυτού του χώρου εργασίας με τα περιεχόμενα αυτού του αρχείου; Ό,τι υπάρχει ήδη θα χαθεί.',
-        confirmReset: 'Εκκαθάριση όλων των εγγραφών αυτού του χώρου εργασίας; Δεν μπορεί να αναιρεθεί.',
-        confirmSample: 'Αντικατάσταση αυτού του χώρου εργασίας με δειγματικά δεδομένα; Ό,τι υπάρχει ήδη θα χαθεί.',
         alertClientNotReadBack: 'Ο πελάτης αποθηκεύτηκε αλλά δεν ήταν δυνατή η ανάκτησή του. Δοκιμάστε ξανά.',
         alertLedgerNotOpened: 'Δεν ήταν δυνατό να ανοίξει αυτή η καρτέλα. Δοκιμάστε ξανά.',
 
@@ -454,7 +443,6 @@ export const I18N = (function () {
         errCommitmentGone: 'Αυτή η ανάληψη δεν υπάρχει πλέον.', errLedgerGone: 'Αυτή η καρτέλα δεν υπάρχει πλέον.',
         errEntryDate: 'Η εγγραφή χρειάζεται ημερομηνία.', errEntryGone: 'Αυτή η εγγραφή δεν υπάρχει πλέον.',
 
-        titleBackup: 'Λήψη αντιγράφου ασφαλείας ολόκληρης της βάσης',
         roleAdmin: 'Διαχειριστής', roleEditor: 'Συντάκτης', roleReader: 'Μόνο ανάγνωση',
         readOnlyBanner: 'Πρόσβαση μόνο για ανάγνωση: βλέπετε τα πάντα, αλλά δεν μπορείτε να τα αλλάξετε.',
         signedInAs: 'Σύνδεση: {user}', buildLabel: 'Έκδοση {build}',

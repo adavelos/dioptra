@@ -11,15 +11,24 @@
    ══════════════════════════════════════════════════════════════════════════ */
 
 import { test, expect } from '@playwright/test';
-import { seedBaseline, seedAll, seedEmpty, openApp, dialogs, baseline, eur, eur2 } from './fixtures.mjs';
+import { seedBaseline, seedAll, seedEmpty, openApp, dialogs, eur, eur2 } from './fixtures.mjs';
 import { erga, ypiresies } from '../baseline/expected.mjs';
 
-test('boots to an empty Projects view and reveals the DEV tools', async ({ page }) => {
+test('boots to an empty Projects view with only the theme toggle as a tool', async ({ page }) => {
   await seedEmpty(page);
   await openApp(page);
   await expect(page.locator('#pageTitle')).toHaveText('Projects');
-  await expect(page.locator('#tools')).toBeVisible();
-  await expect(page.locator('#sampleBtn')).toBeVisible();
+  await expect(page.locator('#themeBtn')).toBeVisible();
+  await expect(page.locator('#tools')).toHaveCount(0);
+});
+
+test('the theme toggle switches between light and dark', async ({ page }) => {
+  await openApp(page);
+  const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  await page.click('#themeBtn');
+  const first = await theme();
+  await page.click('#themeBtn');
+  expect([first, await theme()].sort()).toEqual(['dark', 'light']);
 });
 
 test('the seeded workspace renders register rows and tallies', async ({ page }) => {
@@ -100,18 +109,3 @@ test('switching mode shows the other workspace, fully isolated', async ({ page }
   await expect(page.getByText('Apartment Block Renovation')).toBeVisible();
 });
 
-test('an exported workspace re-imports through the file control', async ({ page }) => {
-  await seedEmpty(page);
-  await openApp(page);
-  const dlg = dialogs(page);
-
-  await page.setInputFiles('#importFile', {
-    name: 'erga.workspace.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(baseline('erga'))
-  });
-
-  await expect(page.locator('[data-tally="projects"]')).toHaveText(String(erga.counts.projects));
-  await expect(page.getByText('Apartment Block Renovation')).toBeVisible();
-  expect(dlg.last()).toBe('Replace this workspace with the contents of that file? Anything already here is lost.');
-});

@@ -1,7 +1,7 @@
 <script setup>
 /* The shell: the rail, the page head, the open screen, and the dialog host.
    Screens and dialogs are components; this file only routes between them. */
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
+import { computed, onMounted, onBeforeUnmount } from 'vue';
 import { Api } from './api.js';
 import {
   I18N, Store, T, attempt, clearSelection, closeModal, derive, go, open, terms, ui
@@ -85,50 +85,12 @@ function setLang(lang) {
   ui.lang = lang;
 }
 
-/* ── tools ───────────────────────────────────────────────────────────── */
-const importFile = ref(null);
-
+/* ── theme ───────────────────────────────────────────────────────────── */
 function toggleTheme() {
   const el = document.documentElement;
   const dark = el.getAttribute('data-theme') === 'dark'
     || (!el.hasAttribute('data-theme') && matchMedia('(prefers-color-scheme:dark)').matches);
   el.setAttribute('data-theme', dark ? 'light' : 'dark');
-}
-function exportJson() {
-  const blob = new Blob([JSON.stringify(Store.serialize(), null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = (Store.mode === 'ypiresies' ? 'services' : 'projects') + '-data.json';
-  a.click(); URL.revokeObjectURL(a.href);
-}
-/* Goes through the server, not Store.load: loading into memory alone would
-   look like a successful import until the next page load, when it vanished. */
-function importJson(e) {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
-  const r = new FileReader();
-  r.onload = async () => {
-    let payload;
-    try { payload = JSON.parse(r.result); }
-    catch { return alert(T('alertBadJson')); }
-    if (!confirm(T('confirmImport'))) return;
-    if (!await attempt(() => Api.import(payload))) return;
-    clearSelection(); go('projects');
-  };
-  r.readAsText(file);
-}
-async function resetWorkspace() {
-  if (!confirm(T('confirmReset'))) return;
-  if (!await attempt(() => Store.reset())) return;
-  clearSelection(); go('projects');
-}
-/* Replaces the workspace, rather than adding to it: sample data carries its
-   own ids and codes, and merging it into real records would collide. */
-async function loadSampleData() {
-  if (!confirm(T('confirmSample'))) return;
-  if (!await attempt(() => Api.import(Store.sample(Store.mode)))) return;
-  clearSelection(); go('projects');
 }
 
 /* ── keyboard ────────────────────────────────────────────────────────── */
@@ -162,9 +124,12 @@ const roleLabel = computed(() => T({ admin: 'roleAdmin', editor: 'roleEditor', r
           </div>
           <div class="sub">{{ T('appSub') }}</div>
         </div>
-        <div class="seg" id="langSeg">
-          <button v-for="l in [['en','EN'],['el','ΕΛ']]" :key="l[0]" :data-lang="l[0]"
-                  :aria-pressed="String(ui.lang === l[0])" @click="setLang(l[0])">{{ l[1] }}</button>
+        <div class="prefs">
+          <div class="seg" id="langSeg">
+            <button v-for="l in [['en','EN'],['el','ΕΛ']]" :key="l[0]" :data-lang="l[0]"
+                    :aria-pressed="String(ui.lang === l[0])" @click="setLang(l[0])">{{ l[1] }}</button>
+          </div>
+          <button class="tool" id="themeBtn" :title="T('titleTheme')" @click="toggleTheme">◐</button>
         </div>
       </div>
 
@@ -198,17 +163,6 @@ const roleLabel = computed(() => T({ admin: 'roleAdmin', editor: 'roleEditor', r
           <button data-mode="ypiresies" :aria-pressed="String(ui.mode === 'ypiresies')" @click="setMode('ypiresies')">{{ T('modeYpiresies') }}</button>
         </div>
         <button class="btn" id="feedbackBtn" @click="open('feedback')">{{ T('btnFeedback') }}</button>
-        <div class="tools" id="tools" v-if="ui.ready">
-          <button class="tool" id="themeBtn" :title="T('titleTheme')" @click="toggleTheme">◐</button>
-          <button class="tool" id="exportBtn" :title="T('titleExport')" @click="exportJson">↓</button>
-          <template v-if="ui.me.isAdmin">
-            <button class="tool" id="importBtn" :title="T('titleImport')" @click="importFile.click()">↑</button>
-            <button class="tool" id="backupBtn" :title="T('titleBackup')" @click="Api.backup()">⛃</button>
-            <button v-if="ui.me.dev" class="tool" id="sampleBtn" :title="T('titleSample')" @click="loadSampleData">⛁</button>
-            <button class="tool danger" id="resetBtn" :title="T('titleReset')" @click="resetWorkspace">✕</button>
-            <input type="file" id="importFile" ref="importFile" accept="application/json" style="display:none" @change="importJson">
-          </template>
-        </div>
         <div class="who" v-if="ui.ready">
           <span>{{ T('signedInAs', { user: ui.me.user }) }} · {{ roleLabel }}</span>
           <span class="mono" id="buildStamp">{{ T('buildLabel', { build: ui.me.build }) }}</span>

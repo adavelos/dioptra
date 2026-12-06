@@ -54,11 +54,11 @@ export async function signIn(page, user, groups) {
   await page.setExtraHTTPHeaders({ 'Remote-User': user, 'Remote-Groups': groups });
 }
 
-/* Load, then wait for init(): the tools row appears only once the account and
-   the books have arrived, which is also when the first render has run. */
+/* Load, then wait for init(): the signed-in line appears only once the account
+   and the books have arrived, which is also when the first render has run. */
 export async function openApp(page) {
   await page.goto('./');
-  await expect(page.locator('#tools')).toBeVisible();
+  await expect(page.locator('#buildStamp')).toBeVisible();
 }
 
 /* Accept every dialog, remember every message, hand them back for assertion. */

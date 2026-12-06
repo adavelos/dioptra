@@ -224,11 +224,23 @@ Settings are in `.env.dev` (development) and `.env.prod` (the container); there
 are no secrets. The first browser test run needs
 `cd frontend && npx playwright install chromium`.
 
-### DEV and PROD
+### Screens and the API
 
-`DIOPTRA_ENV=dev` adds **load sample data** to the admin tools; production does
-not offer it. Import, backup and reset are for admins in both, and the server
-checks the role, not the button.
+The screens have one tool: the light and dark switch, beside the language
+switch. Import, backup and reset are API calls for admins only
+(`PUT /api/workspaces/{mode}`, `GET /api/backup`,
+`POST /api/workspaces/{mode}/reset`), with no button (owner decision,
+2026-12-06). The server checks the role on each.
+
+Sample data, locally, for a look around (`./make.sh serve` or `dev` running):
+
+```bash
+for m in erga ypiresies; do
+  curl -s -X PUT -H 'Content-Type: application/json' \
+    --data @frontend/tests/baseline/$m.workspace.json \
+    127.0.0.1:8006/api/workspaces/$m > /dev/null
+done
+```
 
 ### Deployment
 
@@ -250,10 +262,10 @@ gateway route and the login rules are in `foundation/gateway` and
 - On the server, nightly (`install-backup`), and on demand with
   `./make.sh deploy backup`; `./make.sh deploy fetch-backup` downloads the
   newest, and `python3 ../foundation/ops/sqlite-restore-check.py <file>` checks it.
-- An admin can also download the whole database from the tools row (**Backup**),
-  a consistent copy made with `VACUUM INTO` while the application runs.
-- Export and import (tools row) move one workspace as a JSON file. Import
-  replaces the workspace, gives every record a fresh id, and keeps the codes.
+- `GET /api/backup` (admin) returns the whole database, a consistent copy made
+  with `VACUUM INTO` while the application runs.
+- `PUT /api/workspaces/{mode}` (admin) replaces one workspace with an exported
+  JSON file: every record gets a fresh id, and the codes are kept.
 
 ### Migrations
 
