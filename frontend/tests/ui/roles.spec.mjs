@@ -43,3 +43,16 @@ test('an admin sees the build stamp', async ({ page }) => {
 
   await expect(page.locator('#buildStamp')).toHaveText('Build 2.0.0-uitest');
 });
+
+test('signed in through the login, there is a Sign out that ends the session and comes back', async ({ page }) => {
+  await signIn(page, 'eleni', 'dioptra-editors');
+  await openApp(page);
+  const href = await page.locator('#signOut').getAttribute('href');
+  const back = new URL('./', page.url()).href;
+  expect(href).toBe(`../authelia/logout?rd=${encodeURIComponent(back)}`);
+});
+
+test('without the login in front (local), there is nothing to sign out of', async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator('#signOut')).toHaveCount(0);
+});

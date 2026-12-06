@@ -222,7 +222,7 @@ export const I18N = (function () {
         errCommitmentGone: 'That commitment no longer exists.', errLedgerGone: 'That ledger no longer exists.',
         errEntryDate: 'An entry needs a date.', errEntryGone: 'That entry no longer exists.',
 
-        roleAdmin: 'Administrator', roleEditor: 'Editor', roleReader: 'Read only',
+        btnSignOut: 'Sign out', roleAdmin: 'Administrator', roleEditor: 'Editor', roleReader: 'Read only',
         readOnlyBanner: 'Read-only access: you can look at everything, but not change it.',
         signedInAs: 'Signed in as {user}', buildLabel: 'Build {build}',
         btnFeedback: 'Feedback', titleFeedback: 'Send feedback',
@@ -443,7 +443,7 @@ export const I18N = (function () {
         errCommitmentGone: 'Αυτή η ανάληψη δεν υπάρχει πλέον.', errLedgerGone: 'Αυτή η καρτέλα δεν υπάρχει πλέον.',
         errEntryDate: 'Η εγγραφή χρειάζεται ημερομηνία.', errEntryGone: 'Αυτή η εγγραφή δεν υπάρχει πλέον.',
 
-        roleAdmin: 'Διαχειριστής', roleEditor: 'Συντάκτης', roleReader: 'Μόνο ανάγνωση',
+        btnSignOut: 'Αποσύνδεση', roleAdmin: 'Διαχειριστής', roleEditor: 'Συντάκτης', roleReader: 'Μόνο ανάγνωση',
         readOnlyBanner: 'Πρόσβαση μόνο για ανάγνωση: βλέπετε τα πάντα, αλλά δεν μπορείτε να τα αλλάξετε.',
         signedInAs: 'Σύνδεση: {user}', buildLabel: 'Έκδοση {build}',
         btnFeedback: 'Σχόλια', titleFeedback: 'Αποστολή σχολίων',
