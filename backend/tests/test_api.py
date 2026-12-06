@@ -221,12 +221,14 @@ def test_every_write_records_who_made_it(client):
 
 @pytest.mark.parametrize("headers, role", [(ADMIN, "admin"), (OWNER, "admin"), (EDITOR, "editor"), (READER, "reader")])
 def test_the_role_comes_from_the_login_groups(client, headers, role):
-    assert client.get("/api/me", headers=headers).json()["role"] == role
+    me = client.get("/api/me", headers=headers).json()
+    assert (me["role"], me["signedIn"]) == (role, True)
 
 
 def test_without_identity_headers_the_caller_is_the_local_admin(client):
+    """No login in front, so nothing to sign out of: the screens offer no Sign out."""
     me = client.get("/api/me").json()
-    assert (me["user"], me["role"], me["build"]) == ("local", "admin", "2.0.0-test")
+    assert (me["user"], me["role"], me["build"], me["signedIn"]) == ("local", "admin", "2.0.0-test", False)
 
 
 def test_an_account_without_a_dioptra_group_is_refused(client):

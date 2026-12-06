@@ -22,7 +22,7 @@ export const ui = reactive({
   tick: 0,
   lang: I18N.lang,
   mode: Store.mode,
-  me: { user: '', role: 'reader', canWrite: false, isAdmin: false, build: '', dev: false },
+  me: { user: '', role: 'reader', canWrite: false, isAdmin: false, signedIn: false, build: '', dev: false },
   ready: false,
 
   route: 'projects',

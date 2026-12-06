@@ -52,7 +52,9 @@ Run = Annotated[Tx, Depends(Tx)]
 
 @router.get("/me")
 def me(request: Request, who: Who):
+    # signedIn: the gateway named the caller, so there is a login session to sign out of.
     return {"user": who.user, "role": who.role, "canWrite": who.can_write, "isAdmin": who.is_admin,
+            "signedIn": bool((request.headers.get("remote-user") or "").strip()),
             "build": request.app.state.settings.build, "dev": request.app.state.settings.is_dev}
 
 

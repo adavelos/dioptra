@@ -85,6 +85,13 @@ function setLang(lang) {
   ui.lang = lang;
 }
 
+/* ── sign out ──────────────────────────────────────────────────────────
+   The login portal ends the session for every application, then returns
+   here, where the gateway asks for a new sign-in. Relative, like every link:
+   the portal is at /authelia/, a sibling of /dioptra/. */
+const signOutUrl = computed(() =>
+  `../authelia/logout?rd=${encodeURIComponent(new URL('./', location.href).href)}`);
+
 /* ── theme ───────────────────────────────────────────────────────────── */
 function toggleTheme() {
   const el = document.documentElement;
@@ -165,6 +172,7 @@ const roleLabel = computed(() => T({ admin: 'roleAdmin', editor: 'roleEditor', r
         <button class="btn" id="feedbackBtn" @click="open('feedback')">{{ T('btnFeedback') }}</button>
         <div class="who" v-if="ui.ready">
           <span>{{ T('signedInAs', { user: ui.me.user }) }} · {{ roleLabel }}</span>
+          <a v-if="ui.me.signedIn" class="signout" id="signOut" :href="signOutUrl">{{ T('btnSignOut') }}</a>
           <span class="mono" id="buildStamp">{{ T('buildLabel', { build: ui.me.build }) }}</span>
         </div>
       </div>
