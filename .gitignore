@@ -1,29 +1,32 @@
-# ── build output ──────────────────────────────────────────────────────────
-node_modules/
-src-tauri/target/
-src-tauri/gen/            # generated Tauri schemas and bindings
-
-# ── generated icons ───────────────────────────────────────────────────────
-# `npm run tauri icon logo.png` regenerates these from logo.png, which is
-# tracked. No reason to version derived binaries.
-src-tauri/icons/*.png
-src-tauri/icons/*.ico
-src-tauri/icons/*.icns
-
-# ── local data ────────────────────────────────────────────────────────────
-# The database lives in the OS app-data directory, but a stray copy here
-# would be real books. Never commit one.
-*.sqlite
-*.sqlite-wal
-*.sqlite-shm
-*.db
-
-# ── signing and secrets ───────────────────────────────────────────────────
+# ── secrets ───────────────────────────────────────────────────────────────
+# .env.dev and .env.prod hold settings and are committed; secrets never are.
+*.secrets
+.env
 *.pfx
 *.p12
 *.pem
-.env
-.env.*
+
+# ── local data ────────────────────────────────────────────────────────────
+# Real books and real feedback. Never commit either.
+data/
+feedback/
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+
+# ── build output and dependencies ────────────────────────────────────────
+node_modules/
+frontend/dist/
+backend/.venv/
+__pycache__/
+.pytest_cache/
+
+# ── test output ───────────────────────────────────────────────────────────
+test-results/
+frontend/tests/ui/.data/
+playwright-report/
 
 # ── editors and OS ────────────────────────────────────────────────────────
 .vscode/
@@ -31,4 +34,3 @@ src-tauri/icons/*.icns
 .DS_Store
 Thumbs.db
 desktop.ini
-__pycache__/
