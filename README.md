@@ -1,8 +1,13 @@
 # Dioptra — Project Finance
 
-A desktop application for a construction and engineering practice: clients,
-projects, partners, and the ledgers between them. One machine, one SQLite file,
-no server, no login, no network.
+A web application for a construction and engineering practice: clients,
+projects, partners, and the ledgers between them. The people of the practice
+share one set of books, each signed in with their own account and working in a
+role. It runs on the PA server behind the shared login, at `/dioptra/`.
+
+It was a Windows desktop application (Tauri, Rust, one local SQLite file) until
+2026-12-06; that version is kept under the git tag `desktop-final`. Its data was
+not migrated: it was not in use, and the web application starts empty.
 
 ---
 
@@ -60,204 +65,214 @@ mix: no query, view, or total ever spans both.
 ## 2. Shape of the system
 
 ```
-┌──────────────────────────── Tauri window ────────────────────────────┐
-│                                                                       │
-│  app/          WebView — plain HTML, CSS, JS. No framework, no build. │
-│  ├─ app.js         rendering and events                               │
-│  ├─ store.js       domain model, calculations, validation             │
-│  └─ persistence.js ── the seam ──┐                                    │
-│                                   │  invoke()                          │
-├───────────────────────────────────┼──────────────────────────────────┤
-│                                   ▼                                   │
-│  src-tauri/    Rust — the only thing that touches the database        │
-│  ├─ commands.rs   every read and write the frontend may perform       │
-│  ├─ model.rs      wire types, euro↔cent conversion                    │
-│  ├─ db.rs         connection, migrations, id sequences                │
-│  └─ error.rs      one error type, user-readable messages              │
-│                                   │                                    │
-│                                   ▼                                    │
-│              dioptra.sqlite  (OS app-data directory)                   │
-└───────────────────────────────────────────────────────────────────────┘
+browser ──► gateway (/dioptra/) ──► Authelia: signed in? which groups?
+                │  strips /dioptra, forwards Remote-User and Remote-Groups
+                ▼
+        dioptra container (port 8006)
+        ├─ FastAPI   backend/src/dioptra/      API under /api, /health, the built UI at /
+        │   ├─ api.py        routes; every request one BEGIN IMMEDIATE transaction
+        │   ├─ service.py    every read and write (ported from the desktop commands.rs)
+        │   ├─ security.py   the caller and their role, from the forwarded groups
+        │   ├─ errors.py     refusals as sentences, in English and Greek
+        │   ├─ money.py      euros ↔ cents, the only place that rounds
+        │   ├─ feedback.py   the Feedback box, and the read-only export for triage
+        │   └─ migrations/   001 the schema, 002 who changed what, 003 feedback
+        ├─ Vue UI    frontend/src/
+        │   ├─ domain/store.js   domain model and every calculation (unchanged from desktop)
+        │   ├─ domain/i18n.js    English and Greek
+        │   ├─ api.js            Store's mutations → HTTP
+        │   └─ App.vue, views/, modals/, components/
+        └─ /data/dioptra.sqlite3   (server: /opt/pa/dioptra/data)
 ```
-
-There is **no bundler**. `app/` is loaded as-is in development and embedded into
-the executable at build time. `window.__TAURI__` is exposed globally
-(`withGlobalTauri`), so there is nothing to import and nothing to transpile.
-Adding a frontend dependency later means adding Vite; until that day, this is one
-whole class of problem the project does not have.
 
 ---
 
-## 3. The five decisions that shape everything
+## 3. The decisions that shape everything
 
 ### The database is the only source of truth
 
-Every mutation goes to Rust, and Rust returns **the entire workspace**, which
-replaces what the frontend holds. The frontend never edits its own copy, so it
-cannot drift from what is on disk.
+Every mutation goes to the server, and the server returns **the entire
+workspace**, which replaces what the browser holds. The browser never edits its
+own copy, so it cannot drift from what is stored, and a change made by someone
+else appears with the next write or reload.
 
-This sounds wasteful and is not. A single practice's books are a few hundred
-kilobytes; a full reload is a handful of indexed queries. The correctness this
-buys — there is exactly one place a number can come from — is worth far more
-than the microseconds. Revisit only when a snapshot measurably hurts, which it
-will not for years.
+A single practice's books are a few hundred kilobytes; a full reload is a
+handful of indexed queries.
 
 ### Reads are synchronous, writes are asynchronous
 
-`store.js` keeps the workspace in memory, so every read — `Store.clients()`,
-`Store.projectPosition(p)`, `Store.portfolio()` — is an ordinary synchronous
-call and all render code stays simple.
-
-Writes cross into Rust and return promises. `persistence.js` replaces each
-mutating `Store` method with an async version that calls the backend and feeds
-the returned snapshot back through `Store.load()`.
-
-**Every mutation call site must therefore `await`.** A missing `await` does not
-throw; it renders before the write lands, and the record appears one repaint
-late. If a saved row flickers in a beat behind, that is the cause, every time.
+`store.js` keeps the workspace in memory, so every read (`Store.clients()`,
+`Store.projectPosition(p)`) is an ordinary synchronous call. `api.js` replaces
+each mutating `Store` method with an async one that calls the API and feeds the
+returned snapshot back through `Store.load()`. **Every mutation call site must
+`await`.**
 
 ### Balances are never stored
 
-Entries are the only facts. Every total, position, and margin is computed:
-`store.js` for display, and the `ledger_totals` view for anything the database
-needs to know. There is no cached total to invalidate and no reconciliation job,
-because there is nothing that can disagree.
+Entries are the only facts. Every total, position and margin is computed:
+`store.js` for display, the `ledger_totals` view for anything the database
+needs.
 
 ### Money is integer cents in the database, euros on the wire
 
-Balances are sums of sums, and binary floats drift once you start adding them.
-The database stores `*_cents INTEGER`. Conversion happens in exactly one place —
-`model::money` — so the frontend keeps working in whole euros and no rounding
-decision is ever made twice.
+The database stores `*_cents INTEGER`. Conversion happens only in
+`backend/src/dioptra/money.py`, rounding half away from zero.
 
 ### Invariants live in the schema
 
 One client ledger per project, one partner ledger per commitment, no duplicate
-client or partner names within a workspace: all of these are unique indexes, not
-JavaScript checks that a future call site can forget to run. `store.js` still
-validates, but only to produce a good message before the round trip — the
-database is what actually guarantees it.
+client or partner names within a workspace: unique indexes, not JavaScript
+checks. `errors.py` maps each constraint to the sentence the user reads.
 
-`error.rs` maps each constraint name to the sentence the user reads. A
-constraint added without a matching arm there will surface as raw SQLite text.
+### One set of books, several people
+
+Everyone signed in sees the same books. Concurrent writes queue: every request
+is one `BEGIN IMMEDIATE` transaction. Each record keeps who created it, who
+changed it last, and when; the entry tables show it on hover.
 
 ---
 
-## 4. Layout
+## 4. Roles and accounts
+
+The role comes from the login groups the gateway forwards:
+
+| Group | Role | May |
+|---|---|---|
+| `owners` | admin | everything, in every PA application |
+| `dioptra-admins` | admin | everything in Dioptra: records, entries, import, backup, reset |
+| `dioptra-editors` | editor | records and entries; no import, backup or reset |
+| `dioptra-readers` | reader | read only; the screens show a notice and no edit buttons |
+
+Any other signed-in account is refused (403). A request with no identity
+headers is the local admin `DIOPTRA_LOCAL_USER`: that is `./make.sh dev`, and
+the container's host port, which is bound to `127.0.0.1` for that reason. The
+server refuses what a role may not do; the screens only hide it.
+
+Accounts are those of the shared login. `./make.sh account` wraps
+`foundation/security/bin/user.sh`, over SSH on the server by default
+(`--local` first runs on this machine's copy):
+
+```bash
+./make.sh account add eleni eleni@example.gr editor "Eleni K."   # asks for the password (12+ characters)
+./make.sh account role eleni reader       # keeps the account's groups of other applications
+./make.sh account passwd eleni
+./make.sh account disable eleni           # enable, remove
+./make.sh account list
+```
+
+Sign-in is the password only (Authelia `one_factor`). `Planned`: the
+authenticator, later. A role change applies when the person's session ends.
+
+---
+
+## 5. Feedback
+
+Every role has a **Feedback** button in the rail: a message and up to five
+screenshots (PNG, JPEG, WebP or GIF, 5 MB each), chosen or pasted. The server
+stores who sent it, their role, the screen, the workspace and the build
+(`<version>-<commit>`, also shown under the user's name). There is no triage
+screen in the application and no reply from it.
+
+Triage follows the specs manager's process: `./make.sh feedback pull` downloads
+the items (read only), the agent writes a ticket per item, the owner decides,
+and approved items become `FB-n` rows in [BACKLOG.md](BACKLOG.md). The process
+is [docs/feedback-process.md](docs/feedback-process.md).
+
+---
+
+## 6. Layout
 
 ```
-source/
-├── app/                        frontend
-│   ├── index.html              shell; script order matters
-│   ├── styles.css              design tokens, light and dark
-│   ├── store.js                domain model — the interesting file
-│   ├── persistence.js          Store's mutations → SQLite or localStorage
-│   └── app.js                  rendering and event handling
-│
-├── src-tauri/
-│   ├── src/{main,commands,model,db,error}.rs
-│   ├── migrations/001_init.sql
-│   ├── capabilities/default.json   what the window is allowed to do
-│   ├── icons/                      generated; see icons/README.md
-│   ├── Cargo.toml, build.rs, tauri.conf.json
-│
-├── logo.png                    icon source, 1024×1024
-├── tools-logo.py               regenerates it
-└── package.json                only dependency is the Tauri CLI
+dioptra/
+├── backend/                 FastAPI, SQLAlchemy 2, SQLite, uv
+│   ├── src/dioptra/
+│   └── tests/               API, roles, money, migrations, feedback
+├── frontend/                Vue 3, Vite
+│   ├── src/
+│   └── tests/
+│       ├── baseline/        the shared workspaces and pinned figures
+│       ├── unit/            store.js under node --test
+│       └── ui/              Playwright over the built app and the real backend
+├── tools/feedback.py        feedback pull and sort
+├── tools/logo.py            regenerates logo.png and the app icon
+├── docs/                    feedback process, the conversion plan
+├── Dockerfile, compose.yml, .env.dev, .env.prod
+└── make.sh                  one command per action
 ```
 
 ### Where to start reading
 
-`app/store.js` — the domain model, the calculations, and the vocabulary. Read
-`commitmentPosition` and `projectPosition` and you understand the business.
-Then `src-tauri/migrations/001_init.sql`, which is the same model in SQL.
+`frontend/src/domain/store.js`: the domain model, the calculations, and the
+vocabulary. Read `commitmentPosition` and `projectPosition` and you understand
+the business. Then `backend/src/dioptra/migrations/001_init.sql`, the same model
+in SQL, and `backend/src/dioptra/service.py`.
 
 ---
 
-## 5. Running it
+## 7. Running it
 
-Requires Rust, Node, and on Windows the MSVC build tools.
+Requires `uv`, Node 22 and, for the container, Docker.
 
+```bash
+./make.sh dev        # API on 8006 (auto-reload) and the Vite UI on 5278
+./make.sh serve      # build the UI, serve everything on 8006
+./make.sh test       # backend, frontend unit, UI build, browser tests
+./make.sh up         # the container, on 127.0.0.1:8017, data in ./data
 ```
-npm install
-npm run dev      # first run compiles the Rust tree — 5-15 minutes
-npm run build    # installer under src-tauri/target/release/bundle/nsis/
-```
 
-The bundle target is **NSIS only**. It installs per-user, so it needs no
-administrator rights, and it checks for the WebView2 runtime and fetches it if
-missing — which is the thing a bare `.exe` cannot do. MSI was dropped: it needs
-admin and buys nothing without group-policy deployment.
-
-The installer is **unsigned**. SmartScreen will show *"Windows protected your
-PC"* on first run, and the client has to choose *More info → Run anyway*. Tell
-them before they open it.
-
-`app/index.html` also opens directly in a browser, with localStorage standing in
-for SQLite. Use it for layout work — it saves a compile cycle. The browser path
-is always DEV; it has no shipped form.
+Settings are in `.env.dev` (development) and `.env.prod` (the container); there
+are no secrets. The first browser test run needs
+`cd frontend && npx playwright install chromium`.
 
 ### DEV and PROD
 
-The build profile is the switch, and it is the only switch. `npm run dev`
-compiles a debug binary and is DEV; `npm run build` is PROD. There is no flag,
-no environment variable and no setting, so a binary in a client's hands cannot
-be argued into DEV by whoever is running it.
+`DIOPTRA_ENV=dev` adds **load sample data** to the admin tools; production does
+not offer it. Import, backup and reset are for admins in both, and the server
+checks the role, not the button.
 
-A DEV build carries a tools row at the foot of the left rail: theme, export,
-import, **load sample data**, and **clear this workspace**. A PROD build has
-none of it — the rail ends at the Έργα / Υπηρεσίες switch, and the app opens
-empty on a fresh install rather than seeded.
+### Deployment
 
-The row not rendering is not the protection. Every command stays callable from
-the webview console in a release build too, so `reset_workspace` and
-`import_workspace` check the profile themselves through `dev_only()` in
-`commands.rs` and refuse in PROD. Any future command that can destroy or
-replace records needs the same guard; read-only ones like `db_path` and
-`backup_database` do not, being the safety net rather than the hazard.
+Through the shared `foundation/ops/app-deploy.sh`, from `main` with a clean tree:
 
-Sample data is a workspace `store.js` builds and returns — it is not installed
-in place. The tools button feeds it through the same import path an exported
-file takes, so the desktop build writes it to SQLite like any other data.
+```bash
+./make.sh deploy --dry-run all    # print the commands
+./make.sh deploy all              # build, ship, sync, up, status
+./make.sh deploy install-backup   # once: the nightly backup at 03:30
+```
 
-### Where the data lives
+The first deployment needs no `seed-data`: the application starts empty. The
+gateway route and the login rules are in `foundation/gateway` and
+`foundation/security`; the order of the first deployment is R13 in
+`foundation/PLAN.md`.
 
-One file, `dioptra.sqlite`, in the OS application-data directory
-(`%APPDATA%\gr.dioptra.app` on Windows) — never beside the executable, which
-on Windows sits in Program Files and is not writable.
+### Backup and restore
 
-That one file is the entire backup. `backup_database` copies it through
-SQLite's own `VACUUM INTO` rather than a filesystem copy, because under WAL a
-plain copy can miss committed data.
-
-**Automatic backups.** On startup, before the window opens, the app writes one
-dated copy per calendar day to `backups/dioptra-YYYY-MM-DD.sqlite` beside the
-database, keeping the last 14 and deleting older ones. Startup is deliberate:
-it captures the books as the last session left them, before this one can damage
-anything, and a second run on the same day will not overwrite the morning's copy
-with damage the user is trying to undo. It needs no scheduled task — an external
-job copying the file would race the app's own connection.
-
-A failed backup is logged and never blocks the app from opening. Restoring is a
-manual file copy over `dioptra.sqlite`, with the app closed.
+- On the server, nightly (`install-backup`), and on demand with
+  `./make.sh deploy backup`; `./make.sh deploy fetch-backup` downloads the
+  newest, and `python3 ../foundation/ops/sqlite-restore-check.py <file>` checks it.
+- An admin can also download the whole database from the tools row (**Backup**),
+  a consistent copy made with `VACUUM INTO` while the application runs.
+- Export and import (tools row) move one workspace as a JSON file. Import
+  replaces the workspace, gives every record a fresh id, and keeps the codes.
 
 ### Migrations
 
-Add `migrations/00N_name.sql`, append it to `MIGRATIONS` in `src/db.rs`. Never
-edit or reorder one that has shipped — someone's real books have already been
-through it. `user_version` tracks how far a database has come.
+Add `backend/src/dioptra/migrations/00N_name.sql` and append it to
+`MIGRATIONS` in `db.py`. Never edit or reorder one that has run on the server.
+`user_version` tracks how far a database has come.
 
 ---
 
-## 6. State of the work
+## 8. State of the work
 
-**Done.** Schema, migrations, all backend commands, error mapping, backup, the
-persistence bridge, a complete browser prototype, the DEV/PROD split, edit and
-delete across every entity, the `await` migration, and daily rolling backups.
+**Done** (2026-12-06, locally): the web application with every screen of the
+desktop one, roles, who changed what, the Feedback box and its triage tools,
+the container, the gateway route and the login rules. Tests: backend, frontend
+unit and browser suites pass; the gateway's own suites pass with the new route.
 
-**Not started.** Importing the real books, PDF and Excel export of ledgers, a
-signed installer, auto-update, and a smoke test suite over the commands.
+**Not done.** Deployment to the server (R13 in `foundation/PLAN.md`). PDF and
+Excel export of ledgers. The authenticator for sign-in.
 
-**Known limits.** The installer is unsigned, so Windows SmartScreen warns on
-first run. Import and export are DEV-only, which means the initial load of a
-client's existing books has to be done from a development build.
+**Known limits.** A change by one person reaches another's screen at their next
+write or reload, not live. Errors and confirmations use the browser's own
+dialogs.

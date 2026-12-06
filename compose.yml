@@ -1,0 +1,38 @@
+# Dioptra container. Use ./make.sh up / down / logs rather than calling compose directly.
+#
+# Environment:
+#   DIOPTRA_DATA_DIR   host folder mounted at /data (holds dioptra.sqlite3). Default: the server path.
+#   DIOPTRA_HOST_PORT  host port, bound to 127.0.0.1 only, for local tests (default 8017).
+#   DIOPTRA_BUILD      <version>-<commit> baked into the image; ./make.sh deploy sets it.
+#
+# Behind the gateway the service is reached as "dioptra:8006" on the external network pa-edge. The
+# gateway signs people in and forwards Remote-User and Remote-Groups; the role comes from the groups.
+# The host port has no gateway in front: a request there without those headers is the local admin,
+# which is why it is bound to 127.0.0.1.
+
+services:
+  dioptra:
+    build:
+      context: .
+      args:
+        DIOPTRA_BUILD: ${DIOPTRA_BUILD:-dev}
+    image: dioptra:local
+    container_name: dioptra
+    restart: unless-stopped
+    env_file:
+      - path: .env.prod
+      - path: .env.prod.secrets
+        required: false
+    volumes:
+      - type: bind
+        source: ${DIOPTRA_DATA_DIR:-/opt/pa/dioptra/data}
+        target: /data
+    ports:
+      - "127.0.0.1:${DIOPTRA_HOST_PORT:-8017}:8006"
+    networks:
+      - default
+      - pa-edge
+
+networks:
+  pa-edge:
+    external: true
